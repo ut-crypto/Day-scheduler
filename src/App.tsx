@@ -11,6 +11,7 @@ import { TodoView } from './components/TodoView.tsx';
 import { TotalsView } from './components/TotalsView.tsx';
 import { TrendsView } from './components/TrendsView.tsx';
 import { DialogHost, Icon } from './components/ui.tsx';
+import { hasNewVersion, updateNow } from './lib/update.ts';
 
 type Tab = 'day' | 'totals' | 'trends' | 'goals' | 'diary' | 'todo';
 
@@ -60,13 +61,20 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [bannerOff, setBannerOff] = useState(() => readPref<'on' | 'off'>('ds.banner', 'on', ['on', 'off']) === 'off');
+  const [newVersion, setNewVersion] = useState(false);
   const wide = useWide();
 
   useEffect(() => setFocus(date), [date]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 20_000);
-    const onVis = () => document.visibilityState === 'visible' && setNow(new Date());
+    const check = () => hasNewVersion().then(setNewVersion);
+    check();
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return;
+      setNow(new Date());
+      check();
+    };
     document.addEventListener('visibilitychange', onVis);
     return () => {
       window.clearInterval(id);
@@ -133,6 +141,15 @@ export function App() {
           </>
         )}
       </header>
+
+      {newVersion && (
+        <div className="banner">
+          <span>新しいバージョンがあります</span>
+          <button className="btn btn-primary btn-sm" onClick={updateNow}>
+            更新
+          </button>
+        </div>
+      )}
 
       {showBanner && (
         <div className="banner">

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PALETTE } from '../lib/defaults.ts';
 import { DEL, uid } from '../lib/patch.ts';
 import type { Patch } from '../lib/patch.ts';
 import { auth, patchMeta } from '../lib/store.ts';
 import type { AppState } from '../lib/store.ts';
 import type { Category, Item, Meta } from '../lib/types.ts';
+import { buildLabel, hasNewVersion, updateNow } from '../lib/update.ts';
 import { sortedCategories } from './EntryForm.tsx';
 import { Icon, Segmented, Sheet, askText, choose, confirmBox } from './ui.tsx';
 
@@ -48,11 +49,46 @@ export function SettingsView({
           <div className="section-title">予定名（履歴）</div>
           <Items meta={state.meta} />
         </section>
+        <section>
+          <div className="section-title">アプリの更新</div>
+          <AppUpdate />
+        </section>
         <section className="muted about">
-          円スケジュール v1.0 ・ {state.mode === 'cloud' ? 'アカウントに保存して同期しています' : 'この端末のブラウザ内に保存しています'}
+          円スケジュール ・ {state.mode === 'cloud' ? 'アカウントに保存して同期しています' : 'この端末のブラウザ内に保存しています'}
         </section>
       </div>
     </Sheet>
+  );
+}
+
+function AppUpdate() {
+  const [status, setStatus] = useState<'checking' | 'latest' | 'new'>('checking');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    hasNewVersion().then((n) => setStatus(n ? 'new' : 'latest'));
+  }, []);
+  return (
+    <div className="card">
+      <p>
+        いまの版：<b>{buildLabel()}</b>
+        <span className={`badge${status === 'new' ? ' badge-new' : ''}`}>
+          {status === 'checking' ? '確認中…' : status === 'new' ? '新しい版があります' : '最新版です'}
+        </span>
+      </p>
+      <button
+        className="btn btn-primary btn-block"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          updateNow();
+        }}
+      >
+        {busy ? '更新しています…' : '最新版に更新'}
+      </button>
+      <p className="muted small">
+        アプリを読み込み直して最新版にします。予定などのデータは消えません（ログインしていない場合も、この端末の中に残ります）。
+      </p>
+    </div>
   );
 }
 

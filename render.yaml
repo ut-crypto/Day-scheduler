@@ -17,6 +17,9 @@ services:
       - path: /sw.js
         name: Cache-Control
         value: no-cache
+      - path: /version.json
+        name: Cache-Control
+        value: no-store
       - path: /manifest.webmanifest
         name: Cache-Control
         value: no-cache

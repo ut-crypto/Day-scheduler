@@ -464,6 +464,11 @@ select.input {
   border-radius: 50%;
 }
 
+.badge-new {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
 .badge {
   display: inline-block;
   margin-left: 6px;

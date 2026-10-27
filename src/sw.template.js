@@ -1,10 +1,17 @@
 // アプリ本体だけをキャッシュしてオフラインでも起動できるようにする。
 // Firebase など別オリジンへの通信には触らない。
-const CACHE = 'day-scheduler-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
+// __BUILD_ID__ はビルドのたびに書き換わるので、公開するたびにこのファイルも新しくなり、
+// 端末は次に開いた時に新しい版を取りに行く。
+const CACHE = 'day-scheduler-__BUILD_ID__';
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -20,18 +27,20 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname === '/version.json') return;
 
-  // 画面遷移は最新版を優先し、つながらない時だけキャッシュを使う
+  // 画面は毎回サーバーに確認して最新版を使い、つながらない時だけキャッシュを使う
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/index.html', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('/', copy));
+          }
           return res;
         })
-        .catch(() => caches.match('/index.html')),
+        .catch(() => caches.match('/')),
     );
     return;
   }
