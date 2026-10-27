@@ -64,6 +64,7 @@ export function AdminView({ state, onOpenUser }: { state: AppState; onOpenUser: 
   const [copied, setCopied] = useState<string | null>(null);
   const [checked, setChecked] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshed, setRefreshed] = useState(false);
   const [slow, setSlow] = useState(false);
   const me = state.user?.uid;
 
@@ -94,16 +95,25 @@ export function AdminView({ state, onOpenUser }: { state: AppState; onOpenUser: 
 
   const load = useCallback(async () => {
     setError(null);
+    setRefreshed(false);
     setRefreshing(true);
+    const started = Date.now();
+    let ok = false;
     try {
       setList(sort(await admin.refresh()));
       markLoaded();
       setChecked(Date.now());
       setSlow(false);
+      ok = true;
     } catch (e) {
       setError(errorText(e));
-    } finally {
-      setRefreshing(false);
+    }
+    // すぐ終わっても「読み込み中…」が見えるように少しだけ待ち、終わったら「更新しました」を出す
+    await new Promise((r) => setTimeout(r, Math.max(0, 400 - (Date.now() - started))));
+    setRefreshing(false);
+    if (ok) {
+      setRefreshed(true);
+      setTimeout(() => setRefreshed(false), 1500);
     }
   }, []);
 
@@ -203,7 +213,7 @@ export function AdminView({ state, onOpenUser }: { state: AppState; onOpenUser: 
           onChange={(e) => setQuery(e.target.value)}
         />
         <button className="btn btn-plain" onClick={load} disabled={refreshing}>
-          {refreshing ? '読み込み中…' : '再読み込み'}
+          {refreshing ? '読み込み中…' : refreshed ? '更新しました' : '再読み込み'}
         </button>
       </div>
       <div className="muted small admin-status" role="status">

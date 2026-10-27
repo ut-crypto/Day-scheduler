@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { initStore } from './lib/store.ts';
+import { installPressFeedback } from './lib/press.ts';
 import { registerServiceWorker } from './lib/update.ts';
 import './styles.css';
 
@@ -16,3 +17,4 @@ createRoot(document.getElementById('root')!).render(
 );
 
 registerServiceWorker();
+installPressFeedback();

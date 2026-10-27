@@ -107,6 +107,27 @@ button:disabled {
   cursor: default;
 }
 
+/* 押している間は少し縮んで薄くなる（押した手応え） */
+button {
+  transition:
+    transform 0.08s ease-out,
+    opacity 0.08s ease-out,
+    background-color 0.15s;
+}
+
+button.pressing,
+button:not(:disabled):active {
+  transform: scale(0.95);
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.pressing,
+  button:not(:disabled):active {
+    transform: none;
+  }
+}
+
 input,
 select,
 textarea {
