@@ -76,7 +76,7 @@ export function TotalsView({
         <div className="tile">
           <div className="tile-label">
             <i className="key key-actual" />
-            実績
+            実際
           </div>
           <div className="tile-value">{fmtDur(t.actual)}</div>
           <div className="tile-delta">{week ? '前週' : '前日'}比 {fmtDiff(t.actual - prev.actual)}</div>
@@ -90,7 +90,7 @@ export function TotalsView({
           <div className="tile-delta">{week ? '前週' : '前日'}比 {fmtDiff(t.plan - prev.plan)}</div>
         </div>
         <div className="tile">
-          <div className="tile-label">実績の未記録</div>
+          <div className="tile-label">実際の未記入</div>
           <div className="tile-value">{fmtDur(Math.max(0, span - t.actual))}</div>
           <div className="tile-delta">全{fmtDur(span)}中</div>
         </div>
@@ -107,9 +107,9 @@ export function TotalsView({
             </span>
             <span>
               <i className="legend-bar" />
-              下：実績
+              下：実際
             </span>
-            <span className="muted">（太字は実績）</span>
+            <span className="muted">（太字は実際）</span>
           </div>
           <div className="total-list">
             {cats.map((c) => {

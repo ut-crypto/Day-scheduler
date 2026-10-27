@@ -92,7 +92,7 @@ export function DayView({
           onChange={setLayer}
           options={[
             { value: 'plan', label: <>予定<span className="seg-note">（外側）</span></> },
-            { value: 'actual', label: <>実績<span className="seg-note">（内側）</span></> },
+            { value: 'actual', label: <>実際<span className="seg-note">（内側）</span></> },
           ]}
         />
         <div className="toolbar-btns">
@@ -121,7 +121,10 @@ export function DayView({
           activeLayer={layer}
           selectedId={sel?.id ?? null}
           onSelect={setSelected}
-          onLayerTap={setLayer}
+          onGapTap={(l, s, e) => {
+            setLayer(l);
+            setDraft({ date, layer: l, start: s, end: e % DAY_MIN, source: 'gap' });
+          }}
           onCreate={(l, s, e) => {
             setLayer(l);
             setDraft({ date, layer: l, start: s, end: e % DAY_MIN, source: 'drag' });
@@ -130,7 +133,7 @@ export function DayView({
             if (await saveRange(e, e.layer, s, t, e.itemId, e.memo)) track('resize_entry', { layer: e.layer });
           }}
         />
-        <p className="hint">円をなぞって追加 ・ タップで選択して端をドラッグで調整</p>
+        <p className="hint">空きをタップかなぞって追加 ・ 予定はタップで選択して調整</p>
       </div>
 
       {sel && (
@@ -140,7 +143,7 @@ export function DayView({
             <div>
               <div className="sel-name">
                 {selItem?.name ?? '（削除済み）'}
-                <span className="badge">{sel.layer === 'plan' ? '予定' : '実績'}</span>
+                <span className="badge">{sel.layer === 'plan' ? '予定' : '実際'}</span>
               </div>
               <div className="sel-time">
                 {fmtClock(sel.start)}〜{fmtClock(sel.end)}（{fmtDur(sel.end - sel.start)}）
@@ -153,7 +156,7 @@ export function DayView({
             </button>
             {sel.layer === 'plan' && (
               <button className="btn btn-plain btn-sm" onClick={() => copyToActual(sel)}>
-                <Icon name="arrowDown" size={18} /> 予定どおり実績へ
+                <Icon name="arrowDown" size={18} /> 予定どおりできた
               </button>
             )}
             <button className="btn btn-plain btn-sm danger-text" onClick={() => remove(sel)} aria-label="削除">
@@ -167,7 +170,7 @@ export function DayView({
       )}
 
       <div className="chips-head">
-        <span>履歴から{layer === 'plan' ? '予定' : '実績'}を追加</span>
+        <span>履歴から追加（{layer === 'plan' ? '外側：予定' : '内側：実際'}）</span>
       </div>
       <div className="chips-row">
         {items.map((i) => (
@@ -178,9 +181,11 @@ export function DayView({
         {items.length === 0 && <span className="muted">予定を追加すると、ここに履歴が並びます</span>}
       </div>
 
-      <button className="fab" onClick={() => quickAdd()} aria-label="予定を追加">
-        <Icon name="plus" size={28} />
-      </button>
+      {!sel && (
+        <button className="fab" onClick={() => quickAdd()} aria-label="予定を追加">
+          <Icon name="plus" size={28} />
+        </button>
+      )}
 
       {draft && <EntryForm draft={draft} meta={meta} onClose={() => { setDraft(null); setSelected(null); }} />}
       {tool === 'template' && <TemplateSheet date={date} meta={meta} days={days} onClose={() => setTool(null)} />}

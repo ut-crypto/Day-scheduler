@@ -96,7 +96,7 @@ export function TrendsView({ date, setDate, meta, days }: { date: string; setDat
               </span>
               <span>
                 <i className="key key-actual" />
-                実績
+                実際
               </span>
               {goal && (
                 <span>
@@ -118,7 +118,7 @@ export function TrendsView({ date, setDate, meta, days }: { date: string; setDat
               <tr>
                 <th>週</th>
                 <th>予定</th>
-                <th>実績</th>
+                <th>実際</th>
               </tr>
             </thead>
             <tbody>
@@ -133,7 +133,7 @@ export function TrendsView({ date, setDate, meta, days }: { date: string; setDat
           </table>
         ) : (
           <div className="chart-box" onPointerLeave={() => setHover(null)}>
-            <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`${targetName}の週ごとの予定と実績`}>
+            <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`${targetName}の週ごとの予定と実際`}>
               {ticks.map((v) => (
                 <g key={v}>
                   <line x1={M.l} x2={W - M.r} y1={y(v)} y2={y(v)} className={v === 0 ? 'axis' : 'grid'} />
@@ -200,7 +200,7 @@ export function TrendsView({ date, setDate, meta, days }: { date: string; setDat
                 </div>
                 <div className="tt-row">
                   <i className="tt-key key-actual" />
-                  <b>{fmtDur(data[hover].actual)}</b> 実績
+                  <b>{fmtDur(data[hover].actual)}</b> 実際
                 </div>
                 <div className="tt-row">
                   <i className="tt-key key-plan" />

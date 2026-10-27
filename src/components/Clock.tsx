@@ -82,7 +82,8 @@ export interface ClockProps {
   onSelect: (e: Entry | null) => void;
   onCreate: (layer: Layer, start: number, end: number) => void;
   onResize: (e: Entry, start: number, end: number) => void;
-  onLayerTap: (layer: Layer) => void;
+  /** 空き部分のタップ：前後の予定（なければ 0:00 / 24:00）までの隙間 */
+  onGapTap: (layer: Layer, start: number, end: number) => void;
 }
 
 export function Clock(props: ClockProps) {
@@ -107,6 +108,16 @@ export function Clock(props: ClockProps) {
 
   const entryAt = (layer: Layer, m: number) =>
     (layer === 'plan' ? plan : actual).find((e) => e.start <= m && m < e.end) ?? null;
+
+  const gapAt = (layer: Layer, m: number) => {
+    let start = 0;
+    let end = DAY_MIN;
+    for (const e of layer === 'plan' ? plan : actual) {
+      if (e.end <= m) start = Math.max(start, e.end);
+      if (e.start > m) end = Math.min(end, e.start);
+    }
+    return { start, end };
+  };
 
   const range = (d: Drag | null): { layer: Layer; start: number; end: number; id?: string } | null => {
     if (!d || d.kind === 'pending') return null;
@@ -178,8 +189,9 @@ export function Clock(props: ClockProps) {
     if (d.kind === 'pending') {
       if (d.hit) props.onSelect(d.hit.id === selectedId ? null : d.hit);
       else {
+        const gap = gapAt(d.layer, d.m);
         props.onSelect(null);
-        props.onLayerTap(d.layer);
+        if (gap.end - gap.start >= 5) props.onGapTap(d.layer, gap.start, gap.end);
       }
       return;
     }
@@ -244,7 +256,7 @@ export function Clock(props: ClockProps) {
       onPointerUp={onUp}
       onPointerCancel={() => setDrag(null)}
       role="img"
-      aria-label="24時間の円。外側が予定、内側が実績"
+      aria-label="24時間の円。外側が予定、内側が実際"
     >
       {Array.from({ length: 24 }, (_, h) => {
         const [x, y] = polar(R_LABEL, h * 60);

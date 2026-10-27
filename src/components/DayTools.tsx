@@ -30,7 +30,7 @@ export function TemplateSheet({ date, meta, days, onClose }: { date: string; met
     if (!dates.length) return;
     const ok = await confirmBox(
       'この週にまとめて適用しますか？',
-      `${fmtDate(dates[0])}〜${fmtDate(dates[dates.length - 1])}のうち、テンプレートがある曜日の予定を置き換えます（実績はそのまま）`,
+      `${fmtDate(dates[0])}〜${fmtDate(dates[dates.length - 1])}のうち、テンプレートがある曜日の予定を置き換えます（実際の記録はそのまま）`,
       '適用する',
     );
     if (!ok) return;
@@ -95,7 +95,7 @@ export function CopySheet({ date, days, onClose }: { date: string; days: Record<
   const strip = (list: typeof plan) => list.map((e) => ({ start: e.start, end: e.end, itemId: e.itemId, memo: e.memo }));
 
   const toActual = async () => {
-    if (actual.length && !(await confirmBox('実績を置き換えますか？', 'この日の実績を、予定と同じ内容で置き換えます', '置き換える'))) return;
+    if (actual.length && !(await confirmBox('実際の記録を置き換えますか？', 'この日の実際（内側）を、予定と同じ内容で置き換えます', '置き換える'))) return;
     replaceLayer(date, 'actual', strip(plan));
     track('copy_to_actual', { scope: 'day' });
     onClose();
@@ -115,9 +115,9 @@ export function CopySheet({ date, days, onClose }: { date: string; days: Record<
       <div className="form">
         <div className="card">
           <div className="card-title">予定どおりだった日</div>
-          <p className="muted">この日の予定（外側）を、そのまま実績（内側）にコピーします。</p>
+          <p className="muted">この日の予定（外側）を、そのまま実際（内側）にコピーします。</p>
           <button className="btn btn-primary btn-block" onClick={toActual} disabled={!plan.length}>
-            予定をすべて実績にコピー
+            予定をすべて実際にコピー
           </button>
         </div>
         <div className="card">

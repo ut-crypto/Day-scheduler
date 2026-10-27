@@ -62,7 +62,7 @@ export function GoalsView({ date, setDate, meta, days }: { date: string; setDate
             </div>
             <div className="goal-foot">
               <span>
-                実績 <b>{fmtDur(v.actual)}</b> / 予定 {fmtDur(v.plan)}
+                実際 <b>{fmtDur(v.actual)}</b> / 予定 {fmtDur(v.plan)}
               </span>
               <span className={`status ${status.cls}`}>
                 {status.icon && <Icon name={status.icon} size={15} />}
@@ -173,7 +173,7 @@ function GoalForm({ goal, meta, order, onClose }: { goal: Goal | null; meta: Met
             { value: 'max', label: '以下（減らしたい）' },
           ]}
         />
-        <p className="muted">進み具合は実績で判定し、予定は目安として並べて表示します。</p>
+        <p className="muted">進み具合は実際の時間で判定し、予定は目安として並べて表示します。</p>
         {goal && (
           <button className="btn btn-danger btn-block" onClick={remove}>
             この目標を削除

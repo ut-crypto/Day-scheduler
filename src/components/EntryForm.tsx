@@ -19,7 +19,7 @@ export interface Draft {
   memo?: string;
   editingId?: string;
   /** どこから開いたか（記録用） */
-  source?: 'drag' | 'chip' | 'button';
+  source?: 'drag' | 'chip' | 'button' | 'gap';
 }
 
 const LENGTHS = [5, 10, 15, 30, 45, 60];
@@ -149,7 +149,7 @@ export function EntryForm({ draft, meta, onClose }: { draft: Draft; meta: Meta; 
           onChange={setLayer}
           options={[
             { value: 'plan', label: '予定（外側）' },
-            { value: 'actual', label: '実績（内側）' },
+            { value: 'actual', label: '実際（内側）' },
           ]}
         />
 
