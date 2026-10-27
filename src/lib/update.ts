@@ -1,26 +1,23 @@
 // アプリの更新（ホーム画面に追加したアプリでも新しい版にする）
 declare const __BUILD_ID__: string;
+declare const __APP_VERSION__: string;
 
 export const BUILD_ID = __BUILD_ID__;
+export const APP_VERSION = __APP_VERSION__;
 
-/** 版の表示用：2026/10/27 23:58 */
-export function buildLabel(): string {
-  const d = new Date(BUILD_ID);
-  if (Number.isNaN(d.getTime())) return '開発版';
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-/** 公開中の版と違えば true（つながらない時は false） */
-export async function hasNewVersion(): Promise<boolean> {
-  if (!import.meta.env.PROD) return false;
+/**
+ * 公開中の版がこの版と違えば、そのバージョン（不明なら ''）を返す。同じ・つながらない時は null。
+ * 比べるのはビルドごとの ID なので、番号が同じでも公開し直せば新しい版として扱う。
+ */
+export async function newerVersion(): Promise<string | null> {
+  if (!import.meta.env.PROD) return null;
   try {
     const res = await fetch('/version.json', { cache: 'no-store' });
-    if (!res.ok) return false;
-    const { id } = (await res.json()) as { id?: string };
-    return !!id && id !== BUILD_ID;
+    if (!res.ok) return null;
+    const { id, version } = (await res.json()) as { id?: string; version?: string };
+    return id && id !== BUILD_ID ? (version ?? '') : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

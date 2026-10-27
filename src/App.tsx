@@ -11,7 +11,7 @@ import { TodoView } from './components/TodoView.tsx';
 import { TotalsView } from './components/TotalsView.tsx';
 import { TrendsView } from './components/TrendsView.tsx';
 import { DialogHost, Icon } from './components/ui.tsx';
-import { hasNewVersion, updateNow } from './lib/update.ts';
+import { newerVersion, updateNow } from './lib/update.ts';
 
 type Tab = 'day' | 'totals' | 'trends' | 'goals' | 'diary' | 'todo';
 
@@ -61,14 +61,14 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [bannerOff, setBannerOff] = useState(() => readPref<'on' | 'off'>('ds.banner', 'on', ['on', 'off']) === 'off');
-  const [newVersion, setNewVersion] = useState(false);
+  const [newVersion, setNewVersion] = useState<string | null>(null);
   const wide = useWide();
 
   useEffect(() => setFocus(date), [date]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 20_000);
-    const check = () => hasNewVersion().then(setNewVersion);
+    const check = () => newerVersion().then(setNewVersion);
     check();
     const onVis = () => {
       if (document.visibilityState !== 'visible') return;
@@ -142,9 +142,9 @@ export function App() {
         )}
       </header>
 
-      {newVersion && (
+      {newVersion !== null && (
         <div className="banner">
-          <span>新しいバージョンがあります</span>
+          <span>新しいバージョン{newVersion && `（Ver ${newVersion}）`}があります</span>
           <button className="btn btn-primary btn-sm" onClick={updateNow}>
             更新
           </button>

@@ -5,7 +5,7 @@ import type { Patch } from '../lib/patch.ts';
 import { auth, patchMeta } from '../lib/store.ts';
 import type { AppState } from '../lib/store.ts';
 import type { Category, Item, Meta } from '../lib/types.ts';
-import { buildLabel, hasNewVersion, updateNow } from '../lib/update.ts';
+import { APP_VERSION, newerVersion, updateNow } from '../lib/update.ts';
 import { sortedCategories } from './EntryForm.tsx';
 import { Icon, Segmented, Sheet, askText, choose, confirmBox } from './ui.tsx';
 
@@ -63,16 +63,20 @@ export function SettingsView({
 
 function AppUpdate() {
   const [status, setStatus] = useState<'checking' | 'latest' | 'new'>('checking');
+  const [latest, setLatest] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    hasNewVersion().then((n) => setStatus(n ? 'new' : 'latest'));
+    newerVersion().then((v) => {
+      setStatus(v === null ? 'latest' : 'new');
+      setLatest(v ?? '');
+    });
   }, []);
   return (
     <div className="card">
       <p>
-        いまの版：<b>{buildLabel()}</b>
+        <b>Ver {APP_VERSION}</b>
         <span className={`badge${status === 'new' ? ' badge-new' : ''}`}>
-          {status === 'checking' ? '確認中…' : status === 'new' ? '新しい版があります' : '最新版です'}
+          {status === 'checking' ? '確認中…' : status === 'new' ? `新しい版${latest && `（Ver ${latest}）`}があります` : '最新版です'}
         </span>
       </p>
       <button
