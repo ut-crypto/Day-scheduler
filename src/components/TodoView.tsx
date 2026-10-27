@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DEL, uid } from '../lib/patch.ts';
 import type { Patch } from '../lib/patch.ts';
-import { patchMeta } from '../lib/store.ts';
+import { patchMeta, track } from '../lib/store.ts';
 import { fmtDate, todayKey } from '../lib/time.ts';
 import type { Meta, Todo } from '../lib/types.ts';
 import { Icon, askText, confirmBox } from './ui.tsx';
@@ -22,11 +22,15 @@ export function TodoView({ meta }: { meta: Meta }) {
     if (!v) return;
     const id = uid();
     patchMeta({ todos: { [id]: { id, text: v, done: false, due: due || null, createdAt: Date.now(), doneAt: null } satisfies Todo } });
+    track('add_todo', { has_due: due ? 1 : 0 });
     setText('');
     setDue('');
   };
 
-  const toggle = (t: Todo) => patchMeta({ todos: { [t.id]: { done: !t.done, doneAt: t.done ? null : Date.now() } } });
+  const toggle = (t: Todo) => {
+    patchMeta({ todos: { [t.id]: { done: !t.done, doneAt: t.done ? null : Date.now() } } });
+    if (!t.done) track('complete_todo');
+  };
 
   const rename = async (t: Todo) => {
     const v = await askText('ToDoを編集', t.text);

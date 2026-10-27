@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { answerUpload, clearError, setFocus, useStore } from './lib/store.ts';
+import { useEffect, useRef, useState } from 'react';
+import { answerUpload, clearError, setFocus, track, useStore } from './lib/store.ts';
 import { todayKey } from './lib/time.ts';
 import { DateNav } from './components/DateNav.tsx';
 import { DayView } from './components/DayView.tsx';
@@ -81,7 +81,17 @@ export function App() {
     writePref('ds.theme', theme);
   }, [theme]);
 
-  useEffect(() => writePref('ds.tab', tab), [tab]);
+  // タブの切り替えを「ページ」として記録（最初の表示はアナリティクスが自動で記録する）
+  const firstTab = useRef(true);
+  useEffect(() => {
+    writePref('ds.tab', tab);
+    if (firstTab.current) {
+      firstTab.current = false;
+      return;
+    }
+    const label = TABS.find((t) => t.id === tab)?.label ?? tab;
+    track('page_view', { page_title: label, page_location: `${location.origin}/#${tab}` });
+  }, [tab]);
 
   const { meta, days } = state;
   const props = { date, setDate, meta, days };

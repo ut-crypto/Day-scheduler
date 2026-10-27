@@ -80,6 +80,22 @@ export const firebaseConfig: FirebaseOptions | null = {
 無料枠（Spark プラン）は Firestore の読み込みが1日5万回・書き込みが2万回までです。
 このアプリは表示中の前後数か月分だけを読み込むので、個人で使う分には上限に届きません。
 
+## 4. Google アナリティクス
+
+Firebase の設定に `measurementId` が入っていると、使われ方を Google アナリティクスに記録します。
+
+- **送るもの**：アプリを開いた回数、タブの切り替え（ページとして記録）、操作の回数、端末の種類
+  - 操作の名前：`add_plan`（予定を追加）、`add_actual`（実績を追加）、`edit_entry`、`delete_entry`、`resize_entry`（端をドラッグ）、
+    `copy_to_actual`、`copy_day`、`save_template`、`apply_template`、`save_goal`、`write_diary`、`add_todo`、`complete_todo`、`login`、`sign_up`
+  - ログイン中は **Firebase のユーザー ID** をユーザー ID として送ります。メールアドレスはアナリティクスの規約で送れないため、
+    誰のアカウントかは Firebase の **Authentication → ユーザー** の一覧（「ユーザー UID」の列）で照らし合わせます。
+  - ユーザープロパティ：`login_method`（google / email）、`signed_in`、`app_mode`（home_screen / browser）
+- **送らないもの**：予定名・メモ・日記・ToDo の中身、メールアドレス
+
+見方：アナリティクスの **レポート → リアルタイム** ならすぐ反映されます。ほかのレポートは反映まで最大1〜2日ほどかかることがあります。
+操作に付けている詳しい値（`method`：drag / chip / button、`minutes`：長さ など）をレポートで分けて見るには、
+アナリティクスの **管理 → カスタム定義** でその名前を登録してください。
+
 ---
 
 ## 開発

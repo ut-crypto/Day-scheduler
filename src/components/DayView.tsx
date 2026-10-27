@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dayEntries, splitRange } from '../lib/logic.ts';
-import { deleteEntry, overlapsFor, writeEntries } from '../lib/store.ts';
+import { deleteEntry, overlapsFor, track, writeEntries } from '../lib/store.ts';
 import { DAY_MIN, WEEKDAYS, fmtClock, fmtDur, fmtShort, nowMinutes, todayKey, weekday } from '../lib/time.ts';
 import type { DayDoc, Entry, Layer, Meta } from '../lib/types.ts';
 import { Clock, inkOn } from './Clock.tsx';
@@ -46,7 +46,7 @@ export function DayView({
     if (layer === 'actual' && isToday && start === 0) start = Math.max(0, Math.floor(nowMinutes() / 5) * 5 - 60);
     if (start >= DAY_MIN) start = DAY_MIN - 60;
     const end = Math.min(start + 60, DAY_MIN) % DAY_MIN;
-    setDraft({ date, layer, start, end, itemId });
+    setDraft({ date, layer, start, end, itemId, source: itemId ? 'chip' : 'button' });
   };
 
   const edit = (e: Entry) =>
@@ -65,12 +65,16 @@ export function DayView({
   };
 
   const copyToActual = async (e: Entry) => {
-    if (await saveRange(null, 'actual', e.start, e.end, e.itemId, e.memo)) setSelected(null);
+    if (await saveRange(null, 'actual', e.start, e.end, e.itemId, e.memo)) {
+      track('copy_to_actual', { scope: 'one' });
+      setSelected(null);
+    }
   };
 
   const remove = async (e: Entry) => {
     if (await confirmBox('この予定を削除しますか？', null, '削除', true)) {
       deleteEntry(date, e.id);
+      track('delete_entry', { layer: e.layer });
       setSelected(null);
     }
   };
@@ -120,9 +124,11 @@ export function DayView({
           onLayerTap={setLayer}
           onCreate={(l, s, e) => {
             setLayer(l);
-            setDraft({ date, layer: l, start: s, end: e % DAY_MIN });
+            setDraft({ date, layer: l, start: s, end: e % DAY_MIN, source: 'drag' });
           }}
-          onResize={(e, s, t) => saveRange(e, e.layer, s, t, e.itemId, e.memo)}
+          onResize={async (e, s, t) => {
+            if (await saveRange(e, e.layer, s, t, e.itemId, e.memo)) track('resize_entry', { layer: e.layer });
+          }}
         />
         <p className="hint">円をなぞって追加 ・ タップで選択して端をドラッグで調整</p>
       </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { dayEntries } from '../lib/logic.ts';
-import { clearTemplate, replaceLayer, saveTemplate, templateFor } from '../lib/store.ts';
+import { clearTemplate, replaceLayer, saveTemplate, templateFor, track } from '../lib/store.ts';
 import { WEEKDAYS, addDays, fmtClock, fmtDate, fmtDur, weekDays, weekStart, weekday } from '../lib/time.ts';
 import type { DayDoc, Meta } from '../lib/types.ts';
 import { ColorDot, Sheet, confirmBox } from './ui.tsx';
@@ -15,11 +15,13 @@ export function TemplateSheet({ date, meta, days, onClose }: { date: string; met
     if (!plan.length) return;
     if (tpl.length && !(await confirmBox(`${name}のテンプレートを上書きしますか？`, `${fmtDate(date)}の予定で置き換えます`, '上書き'))) return;
     saveTemplate(wd, plan.map((e) => ({ start: e.start, end: e.end, itemId: e.itemId })));
+    track('save_template', { weekday: wd });
   };
 
   const applyDay = async () => {
     if (plan.length && !(await confirmBox('この日の予定を置き換えますか？', `${fmtDate(date)}の予定を${name}のテンプレートで置き換えます`, '置き換える'))) return;
     replaceLayer(date, 'plan', tpl.map((t) => ({ ...t, memo: '' })));
+    track('apply_template', { scope: 'day' });
     onClose();
   };
 
@@ -33,6 +35,7 @@ export function TemplateSheet({ date, meta, days, onClose }: { date: string; met
     );
     if (!ok) return;
     for (const d of dates) replaceLayer(d, 'plan', templateFor(weekday(d)).map((t) => ({ ...t, memo: '' })));
+    track('apply_template', { scope: 'week', days: dates.length });
     onClose();
   };
 
@@ -94,6 +97,7 @@ export function CopySheet({ date, days, onClose }: { date: string; days: Record<
   const toActual = async () => {
     if (actual.length && !(await confirmBox('実績を置き換えますか？', 'この日の実績を、予定と同じ内容で置き換えます', '置き換える'))) return;
     replaceLayer(date, 'actual', strip(plan));
+    track('copy_to_actual', { scope: 'day' });
     onClose();
   };
 
@@ -102,6 +106,7 @@ export function CopySheet({ date, days, onClose }: { date: string; days: Record<
     const existing = dayEntries(days[target], 'plan');
     if (existing.length && !(await confirmBox(`${fmtDate(target)}の予定を置き換えますか？`, 'コピー先の予定は上書きされます', '置き換える'))) return;
     replaceLayer(target, 'plan', strip(plan));
+    track('copy_day');
     onClose();
   };
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { aggregate, goalValue } from '../lib/logic.ts';
 import { DEL, uid } from '../lib/patch.ts';
-import { patchMeta } from '../lib/store.ts';
+import { patchMeta, track } from '../lib/store.ts';
 import { fmtDur, weekDays, weekStart } from '../lib/time.ts';
 import type { DayDoc, Goal, Meta } from '../lib/types.ts';
 import { DateNav } from './DateNav.tsx';
@@ -105,6 +105,7 @@ function GoalForm({ goal, meta, order, onClose }: { goal: Goal | null; meta: Met
     if (!targetId || minutes <= 0) return;
     const id = goal?.id ?? uid();
     patchMeta({ goals: { [id]: { id, targetType, targetId, minutes, mode, order: goal?.order ?? order } satisfies Goal } });
+    track('save_goal', { target_type: targetType, mode });
     onClose();
   };
 

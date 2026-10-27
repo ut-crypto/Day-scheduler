@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PALETTE } from '../lib/defaults.ts';
 import { splitRange } from '../lib/logic.ts';
-import { getState, deleteEntry, overlapsFor, patchMeta, resolveItem, writeEntries } from '../lib/store.ts';
+import { getState, deleteEntry, overlapsFor, patchMeta, resolveItem, track, writeEntries } from '../lib/store.ts';
 import { DAY_MIN, fmtClock, fmtDate, fmtDur, nowMinutes, snap } from '../lib/time.ts';
 import type { Layer, Meta } from '../lib/types.ts';
 import { uid } from '../lib/patch.ts';
@@ -18,6 +18,8 @@ export interface Draft {
   itemId?: string;
   memo?: string;
   editingId?: string;
+  /** どこから開いたか（記録用） */
+  source?: 'drag' | 'chip' | 'button';
 }
 
 const LENGTHS = [5, 10, 15, 30, 45, 60];
@@ -102,6 +104,11 @@ export function EntryForm({ draft, meta, onClose }: { draft: Draft; meta: Meta; 
       if (!ok) return;
     }
     const itemId = resolveItem(name, categoryId, color);
+    track(draft.editingId ? 'edit_entry' : layer === 'plan' ? 'add_plan' : 'add_actual', {
+      method: draft.editingId ? 'form' : draft.source ?? 'button',
+      minutes: len,
+      crosses_midnight: x ? 1 : 0,
+    });
     writeEntries({
       layer,
       pieces,
@@ -116,6 +123,7 @@ export function EntryForm({ draft, meta, onClose }: { draft: Draft; meta: Meta; 
     if (!draft.editingId) return;
     if (await confirmBox('この予定を削除しますか？', null, '削除', true)) {
       deleteEntry(draft.date, draft.editingId);
+      track('delete_entry', { layer: draft.layer });
       onClose();
     }
   };

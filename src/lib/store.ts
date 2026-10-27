@@ -141,6 +141,11 @@ export function setFocus(date: string) {
   backend.setRange(range.from, range.to);
 }
 
+/** 操作の記録（Google アナリティクス）。同期の設定が無い時は何もしない */
+export function track(name: string, params?: Record<string, string | number>) {
+  cloud?.track(name, params);
+}
+
 export function clearError() {
   set({ error: null });
 }

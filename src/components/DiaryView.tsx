@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { getState, patchDay } from '../lib/store.ts';
+import { getState, patchDay, track } from '../lib/store.ts';
 import { fmtDate } from '../lib/time.ts';
 import type { DayDoc } from '../lib/types.ts';
 import { DateNav } from './DateNav.tsx';
+
+const written = new Set<string>();
 
 export function DiaryView({ date, setDate, days }: { date: string; setDate: (d: string) => void; days: Record<string, DayDoc> }) {
   const [text, setText] = useState(days[date]?.diary ?? '');
@@ -14,7 +16,14 @@ export function DiaryView({ date, setDate, days }: { date: string; setDate: (d: 
     window.clearTimeout(timer.current);
     const p = pending.current;
     pending.current = null;
-    if (p && (getState().days[p.date]?.diary ?? '') !== p.text) patchDay(p.date, { diary: p.text });
+    if (p && (getState().days[p.date]?.diary ?? '') !== p.text) {
+      patchDay(p.date, { diary: p.text });
+      // 打つたびではなく、その日の日記を書いた時に 1 回だけ記録する
+      if (!written.has(p.date)) {
+        written.add(p.date);
+        track('write_diary');
+      }
+    }
     setSaved(true);
   };
 

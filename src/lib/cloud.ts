@@ -1,10 +1,13 @@
 // Firebase を使う部分。設定がある時だけ読み込まれる（動的 import）。
+import { getAnalytics, isSupported, logEvent, setUserId, setUserProperties } from 'firebase/analytics';
+import type { Analytics } from 'firebase/analytics';
 import { initializeApp } from 'firebase/app';
 import type { FirebaseOptions } from 'firebase/app';
 import {
   GoogleAuthProvider,
   connectAuthEmulator,
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
   getAuth,
   getRedirectResult,
   onAuthStateChanged,
@@ -14,7 +17,7 @@ import {
   signInWithRedirect,
   signOut,
 } from 'firebase/auth';
-import type { Auth, User } from 'firebase/auth';
+import type { Auth, User, UserCredential } from 'firebase/auth';
 import {
   collection,
   connectFirestoreEmulator,
@@ -51,6 +54,8 @@ export interface Cloud {
   upload(uid: string, meta: Meta, days: Record<string, DayDoc>): Promise<void>;
   /** リダイレクト方式でログインした後のエラー（無ければ null） */
   redirectError: Promise<string | null>;
+  /** Google アナリティクスに操作を記録する（予定名やメモなどの中身は送らない） */
+  track(name: string, params?: Record<string, string | number>): void;
 }
 
 const AUTH_MESSAGES: Record<string, string> = {
@@ -147,12 +152,57 @@ function toCloudUser(u: User | null): CloudUser | null {
   return u ? { uid: u.uid, email: u.email, name: u.displayName } : null;
 }
 
+/**
+ * Google アナリティクス。準備ができるまでの記録は待たせておく。
+ * 規約上メールアドレスは送れないので、アカウントは Firebase のユーザー ID で識別する
+ * （Firebase の Authentication → ユーザー の一覧でメールアドレスと照らし合わせられる）。
+ */
+function createTracker(config: FirebaseOptions, app: ReturnType<typeof initializeApp>) {
+  let analytics: Analytics | null = null;
+  const queue: ((a: Analytics) => void)[] = [];
+  const run = (f: (a: Analytics) => void) => {
+    if (analytics) f(analytics);
+    else queue.push(f);
+  };
+  if (config.measurementId) {
+    isSupported()
+      .then((ok) => {
+        if (!ok) return;
+        analytics = getAnalytics(app);
+        const standalone =
+          window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+        setUserProperties(analytics, { app_mode: standalone ? 'home_screen' : 'browser' });
+        queue.splice(0).forEach((f) => f(analytics!));
+      })
+      .catch(() => {});
+  }
+  return {
+    event(name: string, params?: Record<string, string | number>) {
+      run((a) => logEvent(a, name, params));
+    },
+    user(u: User | null) {
+      run((a) => {
+        setUserId(a, u?.uid ?? null);
+        setUserProperties(a, {
+          signed_in: u ? 'yes' : 'no',
+          login_method: u ? (u.providerData[0]?.providerId === 'google.com' ? 'google' : 'email') : 'none',
+        });
+      });
+    },
+  };
+}
+
 export function createCloud(config: FirebaseOptions): Cloud {
   const app = initializeApp(config);
   const auth: Auth = getAuth(app);
   const db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   });
+  const tracker = createTracker(config, app);
+  const logged = (cred: UserCredential | null, method: 'google' | 'email') => {
+    if (!cred) return;
+    tracker.event(getAdditionalUserInfo(cred)?.isNewUser ? 'sign_up' : 'login', { method });
+  };
   // 開発用：VITE_FIREBASE_EMULATOR=1 でビルドすると手元のエミュレーターにつなぐ
   if (import.meta.env.VITE_FIREBASE_EMULATOR) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
@@ -160,17 +210,24 @@ export function createCloud(config: FirebaseOptions): Cloud {
   }
   return {
     redirectError: getRedirectResult(auth).then(
-      () => null,
+      (cred) => {
+        logged(cred, 'google');
+        return null;
+      },
       (e) => authMessage(e),
     ),
+    track: tracker.event,
     onUser(cb) {
-      onAuthStateChanged(auth, (u) => cb(toCloudUser(u)));
+      onAuthStateChanged(auth, (u) => {
+        tracker.user(u);
+        cb(toCloudUser(u));
+      });
     },
     async signInGoogle() {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       try {
-        await signInWithPopup(auth, provider);
+        logged(await signInWithPopup(auth, provider), 'google');
       } catch (e) {
         const code = (e as { code?: string }).code;
         if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
@@ -182,8 +239,8 @@ export function createCloud(config: FirebaseOptions): Cloud {
     },
     async signInEmail(email, password, create) {
       try {
-        if (create) await createUserWithEmailAndPassword(auth, email, password);
-        else await signInWithEmailAndPassword(auth, email, password);
+        if (create) logged(await createUserWithEmailAndPassword(auth, email, password), 'email');
+        else logged(await signInWithEmailAndPassword(auth, email, password), 'email');
       } catch (e) {
         throw new Error(authMessage(e));
       }
