@@ -23,6 +23,10 @@ export function addDays(key: string, n: number): string {
   return toKey(d);
 }
 
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseKey(to).getTime() - parseKey(from).getTime()) / 86_400_000);
+}
+
 export function weekday(key: string): number {
   return parseKey(key).getDay();
 }

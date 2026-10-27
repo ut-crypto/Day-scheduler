@@ -119,9 +119,8 @@ export function App() {
   return (
     <div className={`app${wide ? ' wide' : ''}`}>
       <header className="topbar">
-        <button className="icon-btn gear-btn" onClick={() => setSettings(true)} aria-label="設定">
+        <button className="icon-btn" onClick={() => setSettings(true)} aria-label="設定">
           <Icon name="gear" />
-          <i className={`sync-dot ${state.mode}`} title={state.mode === 'cloud' ? '同期中' : 'この端末だけに保存'} />
         </button>
         {tab === 'day' ? (
           <div className="topbar-date">

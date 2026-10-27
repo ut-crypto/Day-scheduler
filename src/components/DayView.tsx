@@ -83,7 +83,7 @@ export function DayView({
 
   return (
     <div className="day-view">
-      <WeekStrip date={date} setDate={setDate} days={days} />
+      <WeekStrip date={date} setDate={setDate} />
 
       <div className="day-toolbar">
         <Segmented
@@ -150,6 +150,7 @@ export function DayView({
               </div>
             </div>
           </div>
+          {sel.memo.trim() && <div className="sel-memo">{sel.memo}</div>}
           <div className="sel-actions">
             <button className="btn btn-plain btn-sm" onClick={() => edit(sel)}>
               <Icon name="edit" size={18} /> 編集
