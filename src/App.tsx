@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { answerUpload, clearError, setFocus, track, useStore } from './lib/store.ts';
+import { answerUpload, clearError, setFocus, track, useStore, viewAs } from './lib/store.ts';
 import { todayKey } from './lib/time.ts';
+import { AdminView } from './components/AdminView.tsx';
 import { DateNav } from './components/DateNav.tsx';
 import { DayView } from './components/DayView.tsx';
 import { DiaryView } from './components/DiaryView.tsx';
@@ -13,7 +14,7 @@ import { TrendsView } from './components/TrendsView.tsx';
 import { DialogHost, Icon } from './components/ui.tsx';
 import { newerVersion, updateNow } from './lib/update.ts';
 
-type Tab = 'day' | 'totals' | 'trends' | 'goals' | 'diary' | 'todo';
+type Tab = 'day' | 'totals' | 'trends' | 'goals' | 'diary' | 'todo' | 'admin';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'day', label: '予定', icon: 'clock' },
@@ -23,6 +24,9 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'diary', label: '日記', icon: 'book' },
   { id: 'todo', label: 'ToDo', icon: 'check' },
 ];
+
+/** 管理者のアカウントの時だけ、いちばん右に出すタブ */
+const ADMIN_TAB = { id: 'admin' as Tab, label: '管理', icon: 'shield' };
 
 function readPref<T extends string>(key: string, fallback: T, allowed: readonly string[]): T {
   try {
@@ -56,7 +60,7 @@ function useWide() {
 export function App() {
   const state = useStore();
   const [date, setDate] = useState(todayKey());
-  const [tab, setTab] = useState<Tab>(() => readPref('ds.tab', 'day', TABS.map((t) => t.id)));
+  const [tab, setTab] = useState<Tab>(() => readPref('ds.tab', 'day', [...TABS, ADMIN_TAB].map((t) => t.id)));
   const [theme, setTheme] = useState<Theme>(() => readPref('ds.theme', 'auto', ['auto', 'light', 'dark']));
   const [settings, setSettings] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -97,17 +101,21 @@ export function App() {
       firstTab.current = false;
       return;
     }
-    const label = TABS.find((t) => t.id === tab)?.label ?? tab;
+    const label = [...TABS, ADMIN_TAB].find((t) => t.id === tab)?.label ?? tab;
     track('page_view', { page_title: label, page_location: `${location.origin}/#${tab}` });
   }, [tab]);
 
   const { meta, days } = state;
   const props = { date, setDate, meta, days };
+  const tabs = state.isAdmin ? [...TABS, ADMIN_TAB] : TABS;
+  // 管理者でない時は、前回「管理」を開いていても予定のタブにする
+  const current: Tab = tab === 'admin' && !state.isAdmin ? 'day' : tab;
   const showBanner = state.syncConfigured && !state.user && !bannerOff && state.ready;
 
   let body;
-  if (!state.ready) body = <div className="loading">読み込み中…</div>;
-  else if (tab === 'day')
+  if (current === 'admin') body = <AdminView state={state} onOpenUser={() => setTab('day')} />;
+  else if (!state.ready) body = <div className="loading">読み込み中…</div>;
+  else if (current === 'day')
     body = wide ? (
       <div className="two-col">
         <DayView {...props} now={now} />
@@ -118,10 +126,10 @@ export function App() {
     ) : (
       <DayView {...props} now={now} />
     );
-  else if (tab === 'totals') body = <TotalsView {...props} />;
-  else if (tab === 'trends') body = <TrendsView {...props} />;
-  else if (tab === 'goals') body = <GoalsView {...props} />;
-  else if (tab === 'diary') body = <DiaryView date={date} setDate={setDate} days={days} />;
+  else if (current === 'totals') body = <TotalsView {...props} />;
+  else if (current === 'trends') body = <TrendsView {...props} />;
+  else if (current === 'goals') body = <GoalsView {...props} />;
+  else if (current === 'diary') body = <DiaryView date={date} setDate={setDate} days={days} />;
   else body = <TodoView meta={meta} />;
 
   return (
@@ -130,17 +138,28 @@ export function App() {
         <button className="icon-btn" onClick={() => setSettings(true)} aria-label="設定">
           <Icon name="gear" />
         </button>
-        {tab === 'day' ? (
+        {current === 'day' ? (
           <div className="topbar-date">
             <DateNav date={date} setDate={setDate} />
           </div>
         ) : (
           <>
-            <div className="topbar-title">{TABS.find((t) => t.id === tab)?.label}</div>
+            <div className="topbar-title">{tabs.find((t) => t.id === current)?.label}</div>
             <div className={`sync-pill ${state.mode}`}>{state.mode === 'cloud' ? '同期中' : 'この端末のみ'}</div>
           </>
         )}
       </header>
+
+      {state.viewingAs && (
+        <div className="banner banner-admin">
+          <span>
+            管理者として <b>{state.viewingAs.email ?? state.viewingAs.name ?? state.viewingAs.uid}</b> のデータを表示中（編集も反映されます）
+          </span>
+          <button className="btn btn-primary btn-sm" onClick={() => viewAs(null)}>
+            自分に戻る
+          </button>
+        </div>
+      )}
 
       {newVersion !== null && (
         <div className="banner">
@@ -172,9 +191,9 @@ export function App() {
 
       <main className="content">{body}</main>
 
-      <nav className="tabbar">
-        {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-current={tab === t.id}>
+      <nav className="tabbar" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+        {tabs.map((t) => (
+          <button key={t.id} className={current === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-current={current === t.id}>
             <Icon name={t.icon} size={23} />
             <span>{t.label}</span>
           </button>

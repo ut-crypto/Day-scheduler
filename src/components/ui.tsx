@@ -55,6 +55,12 @@ const paths: Record<string, ReactNode> = {
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />,
   arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
   alert: <path d="M12 3l10 18H2zM12 10v5M12 18v.5" />,
+  shield: (
+    <>
+      <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
+      <path d="M9 12l2 2 4-4" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof paths | string; size?: number }) {

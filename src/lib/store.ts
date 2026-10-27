@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
+import { ADMIN_UID } from '../adminConfig.ts';
 import { firebaseConfig } from '../firebaseConfig.ts';
 import type { Backend } from './backend.ts';
 import { LocalBackend, readLocalData } from './backend.ts';
-import type { Cloud, CloudUser } from './cloud.ts';
+import type { Cloud, CloudUser, Profile } from './cloud.ts';
 import { emptyMeta, seedMeta } from './defaults.ts';
 import { dayEntries, findOverlaps, trimPatch } from './logic.ts';
 import type { Piece } from './logic.ts';
@@ -21,6 +22,10 @@ export interface AppState {
   /** ログイン直後、この端末のデータをアカウントへ移すか確認中 */
   askUpload: boolean;
   error: string | null;
+  /** 管理者のアカウントでログインしている */
+  isAdmin: boolean;
+  /** 管理者が別のアカウントのデータを表示している時、その相手 */
+  viewingAs: Profile | null;
 }
 
 let state: AppState = {
@@ -32,6 +37,8 @@ let state: AppState = {
   user: null,
   askUpload: false,
   error: null,
+  isAdmin: false,
+  viewingAs: null,
 };
 
 const listeners = new Set<() => void>();
@@ -76,7 +83,8 @@ function localHasData(): boolean {
   return Object.keys(local.days).length > 0 || (!!local.meta && JSON.stringify(local.meta) !== JSON.stringify(seedMeta()));
 }
 
-function use(next: Backend) {
+/** viewing：管理者が他人のデータを見ている（初期データを入れたり、移す確認を出したりしない） */
+function use(next: Backend, viewing = false) {
   backend?.stop();
   backend = next;
   range = null;
@@ -85,6 +93,10 @@ function use(next: Backend) {
     meta(m, fromServer) {
       if (m) {
         set({ meta: normalizeMeta(m), ready: true });
+        return;
+      }
+      if (viewing) {
+        set({ meta: emptyMeta(), ready: true });
         return;
       }
       if (next.kind === 'local') {
@@ -119,8 +131,9 @@ export async function initStore() {
     cloud.onUser((u) => {
       const changed = first || u?.uid !== state.user?.uid;
       first = false;
-      set({ user: u });
+      set({ user: u, isAdmin: u?.uid === ADMIN_UID });
       if (!changed) return;
+      set({ viewingAs: null });
       use(u ? cloud!.backend(u.uid) : new LocalBackend());
     });
   } catch (e) {
@@ -143,8 +156,29 @@ export function setFocus(date: string) {
 
 /** 操作の記録（Google アナリティクス）。同期の設定が無い時は何もしない */
 export function track(name: string, params?: Record<string, string | number>) {
+  // 管理者が他人のデータを触っている間は、その人の使い方として記録しない
+  if (state.viewingAs) return;
   cloud?.track(name, params);
 }
+
+// ---------- 管理者 ----------
+
+/** 管理者が、指定したアカウントのデータを表示・編集する（null で自分に戻る） */
+export function viewAs(p: Profile | null) {
+  if (!cloud || !state.user || !state.isAdmin) return;
+  const other = p && p.uid !== state.user.uid ? p : null;
+  set({ viewingAs: other });
+  use(cloud.backend(other ? other.uid : state.user.uid), !!other);
+}
+
+export const admin = {
+  list: () => cloud!.listProfiles(),
+  exportUser: (uid: string) => cloud!.exportUser(uid),
+  deleteUserData: async (uid: string) => {
+    if (state.viewingAs?.uid === uid) viewAs(null);
+    return cloud!.deleteUserData(uid);
+  },
+};
 
 export function clearError() {
   set({ error: null });
@@ -168,7 +202,7 @@ export const auth = {
 };
 
 export async function answerUpload(move: boolean) {
-  if (!cloud || !state.user || !backend) return;
+  if (!cloud || !state.user || !backend || state.viewingAs) return;
   set({ askUpload: false });
   if (!move) {
     backend.patchMeta(seedMeta() as unknown as Patch);

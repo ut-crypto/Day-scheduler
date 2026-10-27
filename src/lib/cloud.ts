@@ -23,6 +23,8 @@ import {
   connectFirestoreEmulator,
   deleteField,
   doc,
+  getDoc,
+  getDocs,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -36,12 +38,30 @@ import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import type { Backend, BackendHandlers } from './backend.ts';
 import type { DayDoc, Meta } from './types.ts';
 import { mapDeletes } from './patch.ts';
+import { APP_VERSION } from './update.ts';
 import type { Patch } from './patch.ts';
 
 export interface CloudUser {
   uid: string;
   email: string | null;
   name: string | null;
+}
+
+/** 管理者ページの一覧用。ログインした時に users/{uid} に保存する */
+export interface Profile {
+  uid: string;
+  email: string | null;
+  name: string | null;
+  provider: 'google' | 'email';
+  createdAt: string | null;
+  lastSeen: number;
+  version: string;
+}
+
+export interface UserData {
+  profile: Profile | null;
+  meta: Meta | null;
+  days: DayDoc[];
 }
 
 export interface Cloud {
@@ -56,6 +76,10 @@ export interface Cloud {
   redirectError: Promise<string | null>;
   /** Google アナリティクスに操作を記録する（予定名やメモなどの中身は送らない） */
   track(name: string, params?: Record<string, string | number>): void;
+  // 以下は管理者だけが使える（他の人が呼んでも Firestore のルールで拒否される）
+  listProfiles(): Promise<Profile[]>;
+  exportUser(uid: string): Promise<UserData>;
+  deleteUserData(uid: string): Promise<number>;
 }
 
 const AUTH_MESSAGES: Record<string, string> = {
@@ -218,8 +242,24 @@ export function createCloud(config: FirebaseOptions): Cloud {
     ),
     track: tracker.event,
     onUser(cb) {
+      const saved = new Set<string>();
       onAuthStateChanged(auth, (u) => {
         tracker.user(u);
+        if (u && !saved.has(u.uid)) {
+          saved.add(u.uid);
+          const profile: Profile = {
+            uid: u.uid,
+            email: u.email,
+            name: u.displayName,
+            provider: u.providerData[0]?.providerId === 'google.com' ? 'google' : 'email',
+            createdAt: u.metadata.creationTime ?? null,
+            lastSeen: Date.now(),
+            version: APP_VERSION,
+          };
+          setDoc(doc(db, 'users', u.uid), profile, { merge: true }).catch(() => {
+            /* 一覧用なので、失敗しても使うのには困らない */
+          });
+        }
         cb(toCloudUser(u));
       });
     },
@@ -257,6 +297,32 @@ export function createCloud(config: FirebaseOptions): Cloud {
     },
     backend(uid) {
       return new CloudBackend(db, uid);
+    },
+    async listProfiles() {
+      const snap = await getDocs(collection(db, 'users'));
+      return snap.docs.map((d) => ({ ...(d.data() as Profile), uid: d.id }));
+    },
+    async exportUser(uid) {
+      const [profile, meta, days] = await Promise.all([
+        getDoc(doc(db, 'users', uid)),
+        getDoc(doc(db, 'users', uid, 'meta', 'main')),
+        getDocs(collection(db, 'users', uid, 'days')),
+      ]);
+      return {
+        profile: profile.exists() ? (profile.data() as Profile) : null,
+        meta: meta.exists() ? (meta.data() as Meta) : null,
+        days: days.docs.map((d) => d.data() as DayDoc),
+      };
+    },
+    async deleteUserData(uid) {
+      const days = await getDocs(collection(db, 'users', uid, 'days'));
+      const refs = [...days.docs.map((d) => d.ref), doc(db, 'users', uid, 'meta', 'main'), doc(db, 'users', uid)];
+      for (let i = 0; i < refs.length; i += 400) {
+        const batch = writeBatch(db);
+        for (const r of refs.slice(i, i + 400)) batch.delete(r);
+        await batch.commit();
+      }
+      return days.size;
     },
     async upload(uid, meta, days) {
       await setDoc(doc(db, 'users', uid, 'meta', 'main'), meta);

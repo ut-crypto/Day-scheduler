@@ -21,21 +21,22 @@ export function seedMeta(): Meta {
     ['seed-c-sleep', '睡眠', '#29b6f6'],
     ['seed-c-life', '生活', '#e85d75'],
     ['seed-c-study', '勉強', '#d81b60'],
-    ['seed-c-school', '学校', '#e53950'],
+    ['seed-c-school', '学校・仕事', '#e53950'],
     ['seed-c-move', '移動', '#f5a623'],
     ['seed-c-sport', '運動', '#5c6bc0'],
-    ['seed-c-free', '休憩・自由', '#7b3fbf'],
+    ['seed-c-free', '自由時間', '#7b3fbf'],
   ];
   const items: [string, string, string, string][] = [
     ['seed-i-sleep', '睡眠', 'seed-c-sleep', '#29b6f6'],
     ['seed-i-meal', '食事', 'seed-c-life', '#42a5f5'],
     ['seed-i-bath', 'お風呂', 'seed-c-life', '#f28b9a'],
     ['seed-i-study', '勉強', 'seed-c-study', '#d81b60'],
-    ['seed-i-tetsu', '鉄緑会', 'seed-c-study', '#2e7d32'],
     ['seed-i-school', '学校', 'seed-c-school', '#e53950'],
+    ['seed-i-work', '仕事', 'seed-c-school', '#8d6e63'],
     ['seed-i-move', '移動', 'seed-c-move', '#f5a623'],
     ['seed-i-sport', '運動', 'seed-c-sport', '#5c6bc0'],
     ['seed-i-rest', '休憩', 'seed-c-free', '#7b3fbf'],
+    ['seed-i-hobby', '趣味', 'seed-c-free', '#26a69a'],
   ];
   const meta = emptyMeta();
   cats.forEach(([id, name, color], order) => {

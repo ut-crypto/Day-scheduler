@@ -1,9 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 管理者（このユーザー UID のアカウント）だけは全員のデータを読み書きできる。
+    // 変える時は src/adminConfig.ts の ADMIN_UID も同じ値にする。
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == '9mGW2pMBTccC8DwuXp5GFnEi51u1';
+    }
+
     // 自分のデータ（users/自分のID 以下）だけ読み書きできる
     match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
     }
   }
 }
