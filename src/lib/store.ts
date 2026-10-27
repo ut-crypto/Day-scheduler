@@ -172,7 +172,8 @@ export function viewAs(p: Profile | null) {
 }
 
 export const admin = {
-  list: () => cloud!.listProfiles(),
+  watch: (cb: (list: Profile[], fromServer: boolean) => void, onError: (e: unknown) => void) => cloud!.watchProfiles(cb, onError),
+  refresh: () => cloud!.refreshProfiles(),
   exportUser: (uid: string) => cloud!.exportUser(uid),
   deleteUserData: async (uid: string) => {
     if (state.viewingAs?.uid === uid) viewAs(null);

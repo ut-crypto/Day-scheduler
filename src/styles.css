@@ -1803,6 +1803,10 @@ select.input {
   white-space: nowrap;
 }
 
+.admin-status {
+  margin-top: -4px;
+}
+
 .admin-list {
   display: grid;
   gap: 8px;

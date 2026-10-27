@@ -25,6 +25,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -77,7 +78,10 @@ export interface Cloud {
   /** Google アナリティクスに操作を記録する（予定名やメモなどの中身は送らない） */
   track(name: string, params?: Record<string, string | number>): void;
   // 以下は管理者だけが使える（他の人が呼んでも Firestore のルールで拒否される）
-  listProfiles(): Promise<Profile[]>;
+  /** 一覧を見張る。端末の控えがあればすぐ返し、サーバーの最新が来たら fromServer=true で返し直す */
+  watchProfiles(cb: (list: Profile[], fromServer: boolean) => void, onError: (e: unknown) => void): () => void;
+  /** サーバーに問い合わせて一覧を取り直す */
+  refreshProfiles(): Promise<Profile[]>;
   exportUser(uid: string): Promise<UserData>;
   deleteUserData(uid: string): Promise<number>;
 }
@@ -298,8 +302,16 @@ export function createCloud(config: FirebaseOptions): Cloud {
     backend(uid) {
       return new CloudBackend(db, uid);
     },
-    async listProfiles() {
-      const snap = await getDocs(collection(db, 'users'));
+    watchProfiles(cb, onError) {
+      return onSnapshot(
+        collection(db, 'users'),
+        { includeMetadataChanges: true },
+        (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as Profile), uid: d.id })), !snap.metadata.fromCache),
+        onError,
+      );
+    },
+    async refreshProfiles() {
+      const snap = await getDocsFromServer(collection(db, 'users'));
       return snap.docs.map((d) => ({ ...(d.data() as Profile), uid: d.id }));
     },
     async exportUser(uid) {

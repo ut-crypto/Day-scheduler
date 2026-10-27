@@ -4,12 +4,14 @@
 // 端末は次に開いた時に新しい版を取りに行く。
 const CACHE = 'day-scheduler-__BUILD_ID__';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
+// ビルド時に、そのビルドの JS・CSS の一覧に置き換わる
+const ASSETS = __ASSETS__;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then((c) => c.addAll([...SHELL.map((u) => new Request(u, { cache: 'reload' })), ...ASSETS]))
       .then(() => self.skipWaiting()),
   );
 });

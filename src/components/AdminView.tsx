@@ -27,6 +27,24 @@ function errorText(e: unknown) {
   return `読み込めませんでした（${code || String(e)}）`;
 }
 
+const LOADED_KEY = 'ds.admin.loaded';
+
+function loadedBefore() {
+  try {
+    return localStorage.getItem(LOADED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markLoaded() {
+  try {
+    localStorage.setItem(LOADED_KEY, '1');
+  } catch {
+    /* 保存できなくても、毎回サーバーを待つだけ */
+  }
+}
+
 function download(name: string, data: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a');
@@ -44,21 +62,50 @@ export function AdminView({ state, onOpenUser }: { state: AppState; onOpenUser: 
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [checked, setChecked] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [slow, setSlow] = useState(false);
   const me = state.user?.uid;
+
+  const sort = (all: Profile[]) => [...all].sort((a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0));
+
+  // 端末の控えをすぐ出し、サーバーの最新が来たら置き換える（その後の変化もそのまま反映）
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 15_000);
+    const stop = admin.watch(
+      (all, fromServer) => {
+        // この端末で一度もサーバーから読んでいない時の控えは、自分の分しか入っていないので使わない
+        if (!fromServer && !loadedBefore()) return;
+        setList(sort(all));
+        if (fromServer) {
+          markLoaded();
+          setChecked(Date.now());
+          setSlow(false);
+          window.clearTimeout(timer);
+        }
+      },
+      (e) => setError(errorText(e)),
+    );
+    return () => {
+      window.clearTimeout(timer);
+      stop();
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setError(null);
+    setRefreshing(true);
     try {
-      const all = await admin.list();
-      setList(all.sort((a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0)));
+      setList(sort(await admin.refresh()));
+      markLoaded();
+      setChecked(Date.now());
+      setSlow(false);
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setRefreshing(false);
     }
   }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -155,10 +202,19 @@ export function AdminView({ state, onOpenUser }: { state: AppState; onOpenUser: 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button className="btn btn-plain" onClick={load}>
-          再読み込み
+        <button className="btn btn-plain" onClick={load} disabled={refreshing}>
+          {refreshing ? '読み込み中…' : '再読み込み'}
         </button>
       </div>
+      <div className="muted small admin-status" role="status">
+        {checked ? `最終更新 ${fmtTime(checked)}` : 'サーバーに確認しています…'}
+        {list && !checked && '（前に読み込んだ一覧を表示中）'}
+      </div>
+      {slow && !checked && (
+        <p className="muted small">
+          サーバーからの返事に時間がかかっています。電波の状態を確認するか、アプリを開き直してから「再読み込み」を押してください。
+        </p>
+      )}
 
       {error && <p className="error-text">{error}</p>}
       {!list && !error && <p className="muted center-text">読み込み中…</p>}
