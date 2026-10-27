@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { splitRange, findOverlaps, trimPatch, aggregate } from '../src/lib/logic.ts';
 import { applyPatch, DEL } from '../src/lib/patch.ts';
 import { weekStart, addDays, fmtDur, fmtClock } from '../src/lib/time.ts';
+import { isNewerVersion } from '../src/lib/version.ts';
 
 const day = (entries) => ({ date: '2026-10-27', entries: Object.fromEntries(entries.map((e) => [e.id, e])) });
 const e = (id, start, end, layer = 'plan', itemId = 'a') => ({ id, layer, start, end, itemId, memo: '' });
@@ -93,4 +94,13 @@ test('表示形式', () => {
   assert.equal(fmtDur(65), '1:05');
   assert.equal(fmtClock(1440), '24:00');
   assert.equal(fmtClock(5), '00:05');
+});
+
+test('バージョンの比較：番号が大きい時だけ新しい', () => {
+  assert.equal(isNewerVersion('1.5.3', '1.5.2'), true);
+  assert.equal(isNewerVersion('1.6.0', '1.5.9'), true);
+  assert.equal(isNewerVersion('2.0.0', '1.10.0'), true);
+  assert.equal(isNewerVersion('1.10.0', '1.9.0'), true);
+  assert.equal(isNewerVersion('1.5.1', '1.5.2'), false); // 古いファイルが返ってきた時
+  assert.equal(isNewerVersion('1.5.2', '1.5.2'), false);
 });
