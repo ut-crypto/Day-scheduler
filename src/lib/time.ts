@@ -58,15 +58,18 @@ export function fmtClock(min: number): string {
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 }
 
-/** 長さ表示 7:05 */
+/** 長さ表示 7h5m（0 の部分は出さない：7h、45m。0 分は 0m） */
 export function fmtDur(min: number): string {
   const sign = min < 0 ? '-' : '';
   const a = Math.abs(Math.round(min));
-  return `${sign}${Math.floor(a / 60)}:${pad(a % 60)}`;
+  const h = Math.floor(a / 60);
+  const m = a % 60;
+  if (!h && !m) return '0m';
+  return `${sign}${h ? `${h}h` : ''}${m ? `${m}m` : ''}`;
 }
 
 export function fmtDiff(min: number): string {
-  if (min === 0) return '±0:00';
+  if (Math.round(min) === 0) return '±0m';
   return (min > 0 ? '+' : '') + fmtDur(min);
 }
 

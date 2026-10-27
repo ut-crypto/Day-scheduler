@@ -212,7 +212,7 @@ export function EntryForm({ draft, meta, onClose }: { draft: Draft; meta: Meta; 
         </div>
         <div className="time-summary">
           {fmtClock(start)} → {crosses ? `翌日 ${fmtClock(end)}` : end === 0 ? '24:00' : fmtClock(end)}
-          <strong>（{start === end && start !== 0 ? '0:00' : fmtDur(len)}）</strong>
+          <strong>（{start === end && start !== 0 ? '0m' : fmtDur(len)}）</strong>
         </div>
 
         <label className="field-label">予定の長さ</label>

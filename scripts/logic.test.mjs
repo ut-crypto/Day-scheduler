@@ -90,8 +90,12 @@ test('aggregate: カテゴリ＋内訳、予定と実績を分けて合計', () 
 });
 
 test('表示形式', () => {
-  assert.equal(fmtDur(420), '7:00');
-  assert.equal(fmtDur(65), '1:05');
+  assert.equal(fmtDur(420), '7h');
+  assert.equal(fmtDur(65), '1h5m');
+  assert.equal(fmtDur(45), '45m');
+  assert.equal(fmtDur(0), '0m');
+  assert.equal(fmtDur(-90), '-1h30m');
+  assert.equal(fmtDur(10080), '168h');
   assert.equal(fmtClock(1440), '24:00');
   assert.equal(fmtClock(5), '00:05');
 });
