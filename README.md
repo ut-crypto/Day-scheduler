@@ -33,6 +33,10 @@ Firebase を設定すると、iPhone と PC で同じデータを同期できま
 
 以後は `main` ブランチに変更を push するたびに自動で更新されます。
 
+**テストに通った版だけを公開する（おすすめ）**：push するたびに GitHub Actions がテスト（`.github/workflows/ci.yml`）を走らせます。
+Render のダッシュボードでこのサービスを開き、**Settings → Build & Deploy → Auto-Deploy** を **After CI Checks Pass** にすると、
+テストに通った時だけ公開されます（通らなかった時は前の版のまま）。
+
 > Blueprint を使わない場合は **New → Static Site** で、Build Command に `npm ci && npm run build`、
 > Publish Directory に `dist` を指定しても同じです。
 
@@ -61,7 +65,7 @@ Firebase の設定をしないと、データはその端末のブラウザ内�
 3. **Authentication → 設定 → 承認済みドメイン** に、Render のドメイン（例：`day-scheduler-xxxx.onrender.com`）を追加します。
 4. **Firestore Database** → データベースを作成 → ロケーションは `asia-northeast1（東京）` → **本番環境モード** で作成します。
 5. Firestore の **ルール** タブに、このリポジトリの [`firestore.rules`](firestore.rules) の内容を貼り付けて **公開** します
-   （自分のデータだけを読み書きできるルールです）。
+   （自分のデータだけを、決まった形でだけ読み書きできるルールです）。`firestore.rules` を変えた時は、そのたびに貼り付け直して公開します。
 6. **プロジェクトの設定**（歯車）→ マイアプリ → **ウェブアプリを追加（`</>`）** → 表示される `firebaseConfig` を
    [`src/firebaseConfig.ts`](src/firebaseConfig.ts) の `null` の部分に貼り付けて push します。
 
@@ -81,6 +85,11 @@ export const firebaseConfig: FirebaseOptions | null = {
 ログインすると、それまでその端末に入れていたデータをアカウントへ移すか聞かれます。
 同期は自動で、オフラインの間に入れた分も、つながった時に送られます。
 
+**アカウントの削除**：設定画面の「アカウントを削除」から、利用者が自分で削除できます。
+確認（「削除」と入力）のあと、予定・日記・ToDo・目標・設定、管理者ページの一覧の情報、ログイン用のアカウント、
+その端末に残っているデータをすべて消します。ログインしてから時間がたっている時は、本人確認
+（メールはパスワード、Google は確認の画面）をしてから消します。ネットにつながっている時だけ使えます。
+
 無料枠（Spark プラン）は Firestore の読み込みが1日5万回・書き込みが2万回までです。
 このアプリは表示中の前後数か月分だけを読み込むので、個人で使う分には上限に届きません。
 
@@ -90,7 +99,7 @@ Firebase の設定に `measurementId` が入っていると、使われ方を Go
 
 - **送るもの**：アプリを開いた回数、タブの切り替え（ページとして記録）、操作の回数、端末の種類
   - 操作の名前：`add_plan`（予定を追加）、`add_actual`（実際を追加）、`edit_entry`、`delete_entry`、`resize_entry`（端をドラッグ）、
-    `copy_to_actual`、`copy_day`、`save_template`、`apply_template`、`save_goal`、`write_diary`、`add_todo`、`complete_todo`、`login`、`sign_up`
+    `copy_to_actual`、`copy_day`、`save_template`、`apply_template`、`save_goal`、`write_diary`、`add_todo`、`complete_todo`、`login`、`sign_up`、`delete_account`
   - ログイン中は **Firebase のユーザー ID** をユーザー ID として送ります。メールアドレスはアナリティクスの規約で送れないため、
     誰のアカウントかは Firebase の **Authentication → ユーザー** の一覧（「ユーザー UID」の列）で照らし合わせます。
   - ユーザープロパティ：`login_method`（google / email）、`signed_in`、`app_mode`（home_screen / browser）
@@ -107,8 +116,8 @@ Firebase の設定に `measurementId` が入っていると、使われ方を Go
 Firebase のユーザー UID で決まります（変える時は両方を同じ値にします）。
 
 - **アカウントの一覧**：メールアドレス、UID、登録日、最終利用、ログイン方法、使っている版。検索もできます
-- **データを見る・編集**：そのアカウントのデータで「予定」「合計」などのタブを表示します。編集もそのまま反映されます。
-  上に「管理者として表示中」と出るので、「自分に戻る」で自分のデータに戻ります
+- **データを見る**：そのアカウントのデータで「予定」「合計」などのタブを表示します。**見るだけ**で、編集はできません
+  （Firestore のルールでも、管理者による書き換えは拒否されます）。上に「管理者として表示中」と出るので、「自分に戻る」で自分のデータに戻ります
 - **書き出す**：そのアカウントのデータを JSON ファイルで保存します
 - **データを削除**：確認のためにメールアドレス（または UID）を入力すると、記録と設定を全部消します。アカウント自体は残ります
 
@@ -116,7 +125,7 @@ Firebase のユーザー UID で決まります（変える時は両方を同じ
 Firebase の Authentication →「ユーザー」から行います。
 
 **必要な設定**：Firebase の Firestore →「ルール」に、[`firestore.rules`](firestore.rules) の内容を貼り付けて公開します。
-管理者以外は、これまでどおり自分のデータしか読み書きできません。
+管理者以外は、自分のデータしか読み書きできません。管理者の UID を変えた時に 2 か所がずれていると、`npm test` が失敗して知らせます。
 
 ## バージョン
 
@@ -128,6 +137,7 @@ Firebase の Authentication →「ユーザー」から行います。
 
 | Ver | 内容 |
 |---|---|
+| 1.7.0 | アカウントの削除、管理者の表示を見るだけに、データの形を確かめるルール、アナリティクスを後から読み込む |
 | 1.6.0 | 円の外側を左右にスワイプして前後の日へ |
 | 1.5.4 | 時間の長さの表示を「7h30m」の形に（0の部分は出さない） |
 | 1.5.3 | 古い版を「新しい版があります」と表示することがあったのを修正、新しい版の確認をアプリを開いた時にも行う |
@@ -147,13 +157,19 @@ Firebase の Authentication →「ユーザー」から行います。
 
 ```sh
 npm install
-npm run dev        # 開発サーバー
-npm test           # 予定の計算（重なり・日付またぎ・集計）のテスト
-npm run build      # 型チェック + 本番ビルド（dist/）
+npm run dev            # 開発サーバー
+npm test               # 予定の計算（重なり・日付またぎ・集計）と設定のずれのテスト
+npm run build          # 型チェック + 本番ビルド（dist/）
+npm run test:e2e       # 画面のテスト（同期なしのビルドで、ブラウザを動かす）
+npm run test:emulator  # ルール・同期・管理者・アカウント削除のテスト（Firebase エミュレーター。firebase-tools と Java 21 が必要）
 ```
 
-Firebase エミュレーターで同期を試す場合は `firebase emulators:start --only auth,firestore --project demo-day-scheduler`
-を起動し、`VITE_FIREBASE_EMULATOR=1` を付けてビルドします（`src/firebaseConfig.ts` にはダミーの設定を入れます）。
+画面のテストは、本番の Firebase やアナリティクスにはつなぎません。テスト用のビルド
+（`vite build --mode offline`＝同期なし、`--mode emulator`＝手元のエミュレーター）を使い、
+本番の設定が入ったビルドや、手元（127.0.0.1）以外への通信は、テストの側で止めます。
+同じテストを GitHub Actions でも push のたびに走らせています（`.github/workflows/ci.yml`）。
+
+見た目（CSS）は `src/styles/` に画面ごとに分けてあり、`src/styles/index.css` に書いた順に読み込みます。
 
 構成：Vite + React + TypeScript。データは「日ごとの文書」（`users/{uid}/days/{日付}`）と
 「設定の文書」（`users/{uid}/meta/main`）に分けて保存し、変わった項目だけを送るので、

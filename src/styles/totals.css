@@ -1,0 +1,188 @@
+/* ---------- 合計 ---------- */
+
+.totals {
+  display: grid;
+  gap: 12px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tile {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.totals.embedded .tile {
+  background: var(--surface-2);
+}
+
+.tile-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.tile-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.tile-delta {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.key-plan {
+  background: var(--plan);
+}
+
+.key-actual {
+  background: var(--actual);
+}
+
+.key-goal {
+  width: 14px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--text-2);
+  vertical-align: middle;
+}
+
+.bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.bar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-bar {
+  display: inline-block;
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--text-2);
+}
+
+.legend-plan {
+  opacity: 0.35;
+}
+
+.total-list {
+  display: grid;
+  gap: 8px;
+}
+
+.total-block {
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.totals.embedded .total-block {
+  background: var(--surface-2);
+}
+
+.total-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+}
+
+.tr-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tr-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-vals {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-vals b {
+  font-size: 16px;
+}
+
+.tr-vals small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.tr-bars {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 4px;
+}
+
+.bar-track {
+  height: 6px;
+}
+
+.tr-bars.thin .bar-track {
+  height: 4px;
+}
+
+.bar {
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  min-width: 0;
+}
+
+.bar-plan {
+  opacity: 0.35;
+}
+
+.tr-sub {
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-rows {
+  padding: 0 14px 10px 32px;
+}
+
+.item-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.item-row .tr-vals b {
+  font-size: 14.5px;
+}

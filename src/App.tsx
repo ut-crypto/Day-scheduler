@@ -153,7 +153,7 @@ export function App() {
       {state.viewingAs && (
         <div className="banner banner-admin">
           <span>
-            管理者として <b>{state.viewingAs.email ?? state.viewingAs.name ?? state.viewingAs.uid}</b> のデータを表示中（編集も反映されます）
+            管理者として <b>{state.viewingAs.email ?? state.viewingAs.name ?? state.viewingAs.uid}</b> のデータを表示中（見るだけ）
           </span>
           <button className="btn btn-primary btn-sm" onClick={() => viewAs(null)}>
             自分に戻る

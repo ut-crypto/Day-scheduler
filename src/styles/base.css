@@ -1,0 +1,172 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #eef0f3;
+  --surface-3: #e3e6ea;
+  --text: #16181d;
+  --text-2: #4f5563;
+  --text-3: #858b97;
+  --line: #e3e6ea;
+  --line-strong: #c9cdd4;
+  --accent: #1a9be8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3f2fc;
+  --ring: #a6abb3;
+  --ring-active: #969ba4;
+  --plan: #eb6834;
+  --actual: #2a78d6;
+  --meter-track: #dce9f8;
+  --good: #0ca30c;
+  --good-text: #006300;
+  --critical: #d03b3b;
+  --shadow: 0 6px 24px rgba(16, 24, 40, 0.14);
+  --radius: 14px;
+  --tabbar-h: 58px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #121418;
+    --surface: #1c1f25;
+    --surface-2: #262a31;
+    --surface-3: #30353d;
+    --text: #eef0f3;
+    --text-2: #b8bec9;
+    --text-3: #818896;
+    --line: #2d3239;
+    --line-strong: #434952;
+    --accent: #3aa8f0;
+    --accent-ink: #06121c;
+    --accent-soft: #15324a;
+    --ring: #4a4f58;
+    --ring-active: #565c66;
+    --plan: #d95926;
+    --actual: #3987e5;
+    --meter-track: #1e3350;
+    --good-text: #0ca30c;
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121418;
+  --surface: #1c1f25;
+  --surface-2: #262a31;
+  --surface-3: #30353d;
+  --text: #eef0f3;
+  --text-2: #b8bec9;
+  --text-3: #818896;
+  --line: #2d3239;
+  --line-strong: #434952;
+  --accent: #3aa8f0;
+  --accent-ink: #06121c;
+  --accent-soft: #15324a;
+  --ring: #4a4f58;
+  --ring-active: #565c66;
+  --plan: #d95926;
+  --actual: #3987e5;
+  --meter-track: #1e3350;
+  --good-text: #0ca30c;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-size: 15px;
+  line-height: 1.5;
+  overscroll-behavior-y: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 押している間は少し縮んで薄くなる（押した手応え） */
+button {
+  transition:
+    transform 0.08s ease-out,
+    opacity 0.08s ease-out,
+    background-color 0.15s;
+}
+
+button.pressing,
+button:not(:disabled):active {
+  transform: scale(0.95);
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.pressing,
+  button:not(:disabled):active {
+    transform: none;
+  }
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--text-3);
+}
+
+.small {
+  font-size: 12.5px;
+}
+
+.center-text {
+  text-align: center;
+  padding: 24px 8px;
+}
+
+.danger-text {
+  color: var(--critical);
+}
+
+.error-text {
+  color: var(--critical);
+  font-size: 14px;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

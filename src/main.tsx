@@ -4,7 +4,7 @@ import { App } from './App.tsx';
 import { initStore } from './lib/store.ts';
 import { installPressFeedback } from './lib/press.ts';
 import { registerServiceWorker } from './lib/update.ts';
-import './styles.css';
+import './styles/index.css';
 
 initStore();
 // ブラウザ側の判断でデータが消されないようにお願いしておく（対応ブラウザのみ）

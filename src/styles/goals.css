@@ -1,0 +1,127 @@
+/* ---------- 目標 ---------- */
+
+.goal-card {
+  display: grid;
+  gap: 8px;
+}
+
+.goal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.goal-name {
+  font-weight: 700;
+}
+
+.goal-head .badge {
+  margin-left: 0;
+}
+
+.goal-target {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.meter {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--meter-track);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--actual);
+  border-radius: 6px;
+}
+
+.meter-fill.good {
+  background: var(--good);
+}
+
+.meter-fill.critical {
+  background: var(--critical);
+}
+
+.meter-goal,
+.meter-plan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.meter-goal {
+  background: var(--text);
+}
+
+.meter-plan {
+  background: var(--plan);
+}
+
+.goal-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-foot b {
+  color: var(--text);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.status.good {
+  color: var(--good-text);
+}
+
+.status.critical {
+  color: var(--critical);
+}
+
+.meter-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+}
+
+.meter-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-tick,
+.legend-goal {
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+}
+
+.legend-tick {
+  background: var(--plan);
+}
+
+.legend-goal {
+  background: var(--text);
+}
+
+.goal-time {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}

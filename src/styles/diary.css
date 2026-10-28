@@ -1,0 +1,32 @@
+/* ---------- 日記 ---------- */
+
+.diary-input {
+  min-height: 200px;
+  background: transparent;
+  padding: 4px 2px;
+}
+
+.save-state {
+  text-align: right;
+  font-size: 12px;
+}
+
+.diary-list {
+  display: grid;
+  gap: 8px;
+}
+
+.diary-date {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+
+.diary-text {
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+}

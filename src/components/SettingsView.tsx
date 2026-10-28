@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { PALETTE } from '../lib/defaults.ts';
 import { DEL, uid } from '../lib/patch.ts';
 import type { Patch } from '../lib/patch.ts';
-import { auth, patchMeta } from '../lib/store.ts';
+import { auth, deleteMyAccount, patchMeta } from '../lib/store.ts';
 import type { AppState } from '../lib/store.ts';
 import type { Category, Item, Meta } from '../lib/types.ts';
 import { APP_VERSION, newerVersion, updateNow } from '../lib/update.ts';
@@ -124,6 +124,27 @@ function Account({ state }: { state: AppState }) {
     }
   };
 
+  const removeAccount = async () => {
+    const ok = await confirmBox(
+      'アカウントを削除しますか？',
+      'このアカウントの予定・日記・ToDo・目標・設定をすべて削除し、このアカウントではログインできなくなります。この端末に残っているデータも消えます。元には戻せません。',
+      '削除に進む',
+      true,
+    );
+    if (!ok) return;
+    const typed = await askText('確認のため「削除」と入力してください');
+    if (typed === null) return;
+    if (typed !== '削除') {
+      await choose('入力が一致しませんでした', '削除はしていません', [{ label: 'OK', value: true }]);
+      return;
+    }
+    let done = false;
+    await run(async () => {
+      done = await deleteMyAccount(() => askText('本人確認のため、パスワードを入力してください', '', 'password'));
+    });
+    if (done) await choose('アカウントを削除しました', 'ご利用ありがとうございました。', [{ label: 'OK', value: true }]);
+  };
+
   if (state.user) {
     return (
       <div className="card">
@@ -141,6 +162,12 @@ function Account({ state }: { state: AppState }) {
         >
           ログアウト
         </button>
+        {!state.viewingAs && (
+          <button className="link-btn danger-text delete-account" disabled={busy} onClick={removeAccount}>
+            {busy ? '削除しています…' : 'アカウントを削除'}
+          </button>
+        )}
+        {msg && <p className={msg.error ? 'error-text' : 'muted'}>{msg.text}</p>}
       </div>
     );
   }

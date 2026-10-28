@@ -1,0 +1,74 @@
+/* ---------- ToDo ---------- */
+
+.todo-form {
+  display: grid;
+  gap: 8px;
+}
+
+.todo-form-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.todo-form-row label {
+  flex: 1;
+  font-size: 12px;
+}
+
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 4px 4px 4px 6px;
+}
+
+.todo-check {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex: none;
+}
+
+.todo-check .box {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+
+.todo.done .todo-text {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.todo-due {
+  display: block;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.todo-due.late {
+  color: var(--critical);
+}

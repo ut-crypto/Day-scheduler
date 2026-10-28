@@ -1,0 +1,140 @@
+/* ---------- シート・ダイアログ ---------- */
+
+.sheet-backdrop,
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 12, 16, 0.42);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fade 0.15s ease-out;
+}
+
+.dialog-backdrop {
+  z-index: 60;
+  align-items: center;
+  padding: 24px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 620px;
+  max-height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-radius: 18px 18px 0 0;
+  animation: up 0.2s ease-out;
+}
+
+.sheet-full {
+  height: 94dvh;
+}
+
+.app.wide .sheet,
+.wide-sheet {
+  border-radius: 18px;
+  margin-bottom: 4vh;
+}
+
+.sheet-head {
+  display: grid;
+  grid-template-columns: 76px 1fr 76px;
+  align-items: center;
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-title {
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sheet-sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+.dialog {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 20px 16px 16px;
+  box-shadow: var(--shadow);
+  animation: pop 0.15s ease-out;
+}
+
+.dialog-title {
+  font-weight: 700;
+  font-size: 16px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.dialog-msg {
+  color: var(--text-2);
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.dialog-buttons {
+  display: grid;
+  gap: 8px;
+}
+
+.overlap-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.overlap-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translateY(30px);
+    opacity: 0.6;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .dialog,
+  .sheet-backdrop,
+  .dialog-backdrop {
+    animation: none;
+  }
+}

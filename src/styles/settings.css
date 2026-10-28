@@ -1,0 +1,88 @@
+/* ---------- 設定 ---------- */
+
+.settings section {
+  margin-bottom: 8px;
+}
+
+.settings .card {
+  display: grid;
+  gap: 8px;
+}
+
+.manage-list {
+  display: grid;
+  gap: 6px;
+}
+
+.manage-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.manage-row .input {
+  min-height: 40px;
+  padding: 8px 10px;
+}
+
+.manage-row .cat-select {
+  width: 112px;
+  flex: none;
+  font-size: 14px;
+}
+
+.about {
+  text-align: center;
+  font-size: 12px;
+  padding: 12px 0 4px;
+}
+
+.wd-picker {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.wd-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.wd-btn small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.wd-btn.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.wd-btn.on small {
+  color: inherit;
+}
+
+@media (max-width: 380px) {
+  .tile-value {
+    font-size: 19px;
+  }
+  .seg-note,
+  .hint {
+    display: none;
+  }
+  .manage-row .icon-btn {
+    min-width: 30px;
+  }
+  .tool-btn {
+    min-width: 48px;
+  }
+  .drum {
+    width: 50px;
+  }
+}

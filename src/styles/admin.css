@@ -1,0 +1,85 @@
+/* ---------- 管理 ---------- */
+
+.admin {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-tools .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.admin-status {
+  margin-top: -4px;
+}
+
+.admin-list {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-user {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-user.is-viewing {
+  outline: 2px solid var(--accent);
+}
+
+.admin-user-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-user-head .badge {
+  margin-left: 0;
+}
+
+.admin-user-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-uid {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-uid code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.admin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.viewing-card {
+  display: grid;
+  gap: 10px;
+  background: color-mix(in srgb, var(--plan) 14%, var(--surface));
+}

@@ -1,0 +1,174 @@
+/* ---------- 枠 ---------- */
+
+.app {
+  min-height: 100dvh;
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 6px) 12px 6px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.topbar .icon-btn {
+  color: var(--accent);
+}
+
+.topbar-title {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.topbar-date {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar .date-nav {
+  margin: 0;
+}
+
+.sync-pill {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.sync-pill.cloud {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.content {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 4px 16px 16px;
+}
+
+.app.wide .content {
+  max-width: 1180px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 28px;
+  align-items: start;
+}
+
+.side-panel {
+  position: sticky;
+  top: 64px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+}
+
+.panel-title {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.loading {
+  text-align: center;
+  padding: 80px 0;
+  color: var(--text-3);
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tabbar button {
+  height: var(--tabbar-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.tabbar button.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.app.wide .tabbar {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: 560px;
+  bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding-bottom: 0;
+}
+
+.banner {
+  max-width: 640px;
+  margin: 4px auto 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  background: var(--accent-soft);
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+
+.banner span {
+  flex: 1;
+}
+
+.banner-admin {
+  background: color-mix(in srgb, var(--plan) 18%, var(--surface));
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
+  z-index: 70;
+  width: min(560px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 10px 14px;
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+
+.toast span {
+  flex: 1;
+}

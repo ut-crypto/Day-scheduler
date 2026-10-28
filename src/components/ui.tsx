@@ -149,12 +149,14 @@ export async function confirmBox(title: string, message: ReactNode, okLabel: str
   return v === true;
 }
 
-export async function askText(title: string, initial = ''): Promise<string | null> {
+export async function askText(title: string, initial = '', type: 'text' | 'password' = 'text'): Promise<string | null> {
   let text = initial;
   const v = await choose(
     title,
     <input
       className="input"
+      type={type}
+      autoComplete={type === 'password' ? 'current-password' : 'off'}
       autoFocus
       defaultValue={initial}
       onChange={(e) => {

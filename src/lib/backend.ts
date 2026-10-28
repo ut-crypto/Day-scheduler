@@ -43,6 +43,16 @@ export function readLocalData(): { meta: Meta | null; days: Record<string, DayDo
   return { meta: readJSON<Meta>(META_KEY), days: readJSON<Record<string, DayDoc>>(DAYS_KEY) ?? {} };
 }
 
+/** この端末に保存したログイン前のデータを消す（アカウントを削除した時） */
+export function clearLocalData() {
+  try {
+    localStorage.removeItem(META_KEY);
+    localStorage.removeItem(DAYS_KEY);
+  } catch {
+    /* 消せなくても、アカウントの削除は済んでいる */
+  }
+}
+
 /** ログインしていない時の保存先（この端末のブラウザ内） */
 export class LocalBackend implements Backend {
   readonly kind = 'local' as const;

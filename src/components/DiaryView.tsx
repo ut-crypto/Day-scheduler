@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getState, patchDay, track } from '../lib/store.ts';
+import { getState, patchDay, track, useStore } from '../lib/store.ts';
 import { fmtDate } from '../lib/time.ts';
 import type { DayDoc } from '../lib/types.ts';
 import { DateNav } from './DateNav.tsx';
@@ -9,6 +9,7 @@ const written = new Set<string>();
 export function DiaryView({ date, setDate, days }: { date: string; setDate: (d: string) => void; days: Record<string, DayDoc> }) {
   const [text, setText] = useState(days[date]?.diary ?? '');
   const [saved, setSaved] = useState(true);
+  const viewing = useStore().viewingAs !== null;
   const pending = useRef<{ date: string; text: string } | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -62,6 +63,7 @@ export function DiaryView({ date, setDate, days }: { date: string; setDate: (d: 
           className="input diary-input"
           placeholder="今日はどんな一日でしたか？"
           value={text}
+          readOnly={viewing}
           onChange={(e) => onChange(e.target.value)}
           onBlur={flush}
         />

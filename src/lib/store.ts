@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { ADMIN_UID } from '../adminConfig.ts';
-import { firebaseConfig } from '../firebaseConfig.ts';
 import type { Backend } from './backend.ts';
-import { LocalBackend, readLocalData } from './backend.ts';
+import { LocalBackend, clearLocalData, readLocalData } from './backend.ts';
+import { firebaseConfig } from './config.ts';
 import type { Cloud, CloudUser, Profile } from './cloud.ts';
 import { emptyMeta, seedMeta } from './defaults.ts';
 import { dayEntries, findOverlaps, trimPatch } from './logic.ts';
@@ -163,7 +163,7 @@ export function track(name: string, params?: Record<string, string | number>) {
 
 // ---------- 管理者 ----------
 
-/** 管理者が、指定したアカウントのデータを表示・編集する（null で自分に戻る） */
+/** 管理者が、指定したアカウントのデータを表示する（見るだけ。null で自分に戻る） */
 export function viewAs(p: Profile | null) {
   if (!cloud || !state.user || !state.isAdmin) return;
   const other = p && p.uid !== state.user.uid ? p : null;
@@ -185,11 +185,20 @@ export function clearError() {
   set({ error: null });
 }
 
+/** 管理者が他人のデータを表示している間は見るだけ（Firestore のルールでも書き換えは拒否される） */
+function readOnly() {
+  if (!state.viewingAs) return false;
+  set({ error: '管理者として表示中は見るだけです（編集はできません）' });
+  return true;
+}
+
 export function patchMeta(p: Patch) {
+  if (readOnly()) return;
   backend?.patchMeta(p);
 }
 
 export function patchDay(date: string, p: Patch) {
+  if (readOnly()) return;
   backend?.patchDay(date, p);
 }
 
@@ -201,6 +210,38 @@ export const auth = {
   reset: (email: string) => cloud!.resetPassword(email),
   signOut: () => cloud!.signOut(),
 };
+
+/**
+ * 自分のアカウントを削除する：本人確認 → クラウドのデータ（予定・日記・設定・一覧用の情報）→ アカウント → この端末のデータ。
+ * askPassword はメールでログインしている時にパスワードを聞く（キャンセルなら null）。削除したら true
+ */
+export async function deleteMyAccount(askPassword: () => Promise<string | null>): Promise<boolean> {
+  if (!cloud || !state.user || state.viewingAs) return false;
+  if (!navigator.onLine) throw new Error('ネットにつながっている時に削除してください');
+  const how = await cloud.reauthNeeded();
+  if (how === 'email') {
+    const password = await askPassword();
+    if (password === null) return false;
+    await cloud.reauth(password);
+  } else if (how === 'google') {
+    await cloud.reauth();
+  }
+  const uid = state.user.uid;
+  track('delete_account');
+  // 削除の途中で「設定が無い」と見て初期データを入れ直さないよう、先に同期を止める
+  backend?.stop();
+  backend = null;
+  set({ ready: false });
+  try {
+    await cloud.deleteUserData(uid);
+    clearLocalData();
+    await cloud.deleteAccount();
+  } catch (e) {
+    if (state.user?.uid === uid) use(cloud.backend(uid));
+    throw e;
+  }
+  return true;
+}
 
 export async function answerUpload(move: boolean) {
   if (!cloud || !state.user || !backend || state.viewingAs) return;

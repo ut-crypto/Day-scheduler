@@ -1,16 +1,19 @@
 // Firebase を使う部分。設定がある時だけ読み込まれる（動的 import）。
-import { getAnalytics, isSupported, logEvent, setUserId, setUserProperties } from 'firebase/analytics';
 import type { Analytics } from 'firebase/analytics';
 import { initializeApp } from 'firebase/app';
 import type { FirebaseOptions } from 'firebase/app';
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   connectAuthEmulator,
   createUserWithEmailAndPassword,
+  deleteUser,
   getAdditionalUserInfo,
   getAuth,
   getRedirectResult,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -37,6 +40,7 @@ import {
 } from 'firebase/firestore';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import type { Backend, BackendHandlers } from './backend.ts';
+import { EMULATOR } from './config.ts';
 import type { DayDoc, Meta } from './types.ts';
 import { mapDeletes } from './patch.ts';
 import { APP_VERSION } from './update.ts';
@@ -71,13 +75,19 @@ export interface Cloud {
   signInEmail(email: string, password: string, create: boolean): Promise<void>;
   resetPassword(email: string): Promise<void>;
   signOut(): Promise<void>;
+  /** アカウントの削除の前の本人確認が要るか（最後にログインしてから時間がたっている時）。要るならログインの方法 */
+  reauthNeeded(): Promise<'google' | 'email' | null>;
+  /** 本人確認（Google は確認の画面、メールはパスワード） */
+  reauth(password?: string): Promise<void>;
+  /** ログイン中のアカウント自体を削除する（データは先に deleteUserData で消しておく） */
+  deleteAccount(): Promise<void>;
   backend(uid: string): Backend;
   upload(uid: string, meta: Meta, days: Record<string, DayDoc>): Promise<void>;
   /** リダイレクト方式でログインした後のエラー（無ければ null） */
   redirectError: Promise<string | null>;
   /** Google アナリティクスに操作を記録する（予定名やメモなどの中身は送らない） */
   track(name: string, params?: Record<string, string | number>): void;
-  // 以下は管理者だけが使える（他の人が呼んでも Firestore のルールで拒否される）
+  // 以下は管理者だけが使える（他の人が呼んでも Firestore のルールで拒否される）。deleteUserData は本人も使う
   /** 一覧を見張る。端末の控えがあればすぐ返し、サーバーの最新が来たら fromServer=true で返し直す */
   watchProfiles(cb: (list: Profile[], fromServer: boolean) => void, onError: (e: unknown) => void): () => void;
   /** サーバーに問い合わせて一覧を取り直す */
@@ -97,6 +107,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'ネットに接続できませんでした',
   'auth/too-many-requests': '試行回数が多すぎます。少し待ってから試してください',
   'auth/popup-closed-by-user': 'ログイン画面が閉じられました',
+  'auth/user-mismatch': 'ログイン中とは別のアカウントが選ばれました',
   'auth/unauthorized-domain': 'このURLがFirebaseの「承認済みドメイン」に登録されていません',
   'auth/operation-not-allowed': 'Firebaseでこのログイン方法が有効になっていません',
   'auth/configuration-not-found': 'Firebaseで Authentication が有効になっていません',
@@ -185,33 +196,37 @@ function toCloudUser(u: User | null): CloudUser | null {
  * 規約上メールアドレスは送れないので、アカウントは Firebase のユーザー ID で識別する
  * （Firebase の Authentication → ユーザー の一覧でメールアドレスと照らし合わせられる）。
  */
+type AnalyticsModule = typeof import('firebase/analytics');
+
 function createTracker(config: FirebaseOptions, app: ReturnType<typeof initializeApp>) {
-  let analytics: Analytics | null = null;
-  const queue: ((a: Analytics) => void)[] = [];
-  const run = (f: (a: Analytics) => void) => {
-    if (analytics) f(analytics);
+  let ga: { mod: AnalyticsModule; analytics: Analytics } | null = null;
+  const queue: ((mod: AnalyticsModule, a: Analytics) => void)[] = [];
+  const run = (f: (mod: AnalyticsModule, a: Analytics) => void) => {
+    if (ga) f(ga.mod, ga.analytics);
     else queue.push(f);
   };
   if (config.measurementId) {
-    isSupported()
-      .then((ok) => {
-        if (!ok) return;
-        analytics = getAnalytics(app);
+    // アナリティクスは画面が出てから別に読み込む（最初の表示を待たせない）
+    import('firebase/analytics')
+      .then(async (mod) => {
+        if (!(await mod.isSupported())) return;
+        const analytics = mod.getAnalytics(app);
+        ga = { mod, analytics };
         const standalone =
           window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-        setUserProperties(analytics, { app_mode: standalone ? 'home_screen' : 'browser' });
-        queue.splice(0).forEach((f) => f(analytics!));
+        mod.setUserProperties(analytics, { app_mode: standalone ? 'home_screen' : 'browser' });
+        queue.splice(0).forEach((f) => f(mod, analytics));
       })
       .catch(() => {});
   }
   return {
     event(name: string, params?: Record<string, string | number>) {
-      run((a) => logEvent(a, name, params));
+      run((mod, a) => mod.logEvent(a, name, params));
     },
     user(u: User | null) {
-      run((a) => {
-        setUserId(a, u?.uid ?? null);
-        setUserProperties(a, {
+      run((mod, a) => {
+        mod.setUserId(a, u?.uid ?? null);
+        mod.setUserProperties(a, {
           signed_in: u ? 'yes' : 'no',
           login_method: u ? (u.providerData[0]?.providerId === 'google.com' ? 'google' : 'email') : 'none',
         });
@@ -231,8 +246,8 @@ export function createCloud(config: FirebaseOptions): Cloud {
     if (!cred) return;
     tracker.event(getAdditionalUserInfo(cred)?.isNewUser ? 'sign_up' : 'login', { method });
   };
-  // 開発用：VITE_FIREBASE_EMULATOR=1 でビルドすると手元のエミュレーターにつなぐ
-  if (import.meta.env.VITE_FIREBASE_EMULATOR) {
+  // テスト用：--mode emulator でビルドすると手元のエミュレーターにつなぐ
+  if (EMULATOR) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
   }
@@ -298,6 +313,40 @@ export function createCloud(config: FirebaseOptions): Cloud {
     },
     async signOut() {
       await signOut(auth);
+    },
+    async reauthNeeded() {
+      const u = auth.currentUser;
+      if (!u) throw new Error('ログインしていません');
+      const { authTime } = await u.getIdTokenResult();
+      // Firebase はログインから 5 分ほどたつと、削除の前に本人確認を求める
+      if (Date.now() - Date.parse(authTime) < 4 * 60_000) return null;
+      return u.providerData[0]?.providerId === 'google.com' ? 'google' : 'email';
+    },
+    async reauth(password) {
+      const u = auth.currentUser;
+      if (!u) throw new Error('ログインしていません');
+      try {
+        if (password === undefined) await reauthenticateWithPopup(u, new GoogleAuthProvider());
+        else await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email ?? '', password));
+      } catch (e) {
+        const code = (e as { code?: string }).code ?? '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          throw new Error('Googleの確認画面を開けませんでした。いったんログアウトしてログインし直してから、すぐにもう一度削除してください');
+        }
+        throw new Error(authMessage(e));
+      }
+    },
+    async deleteAccount() {
+      const u = auth.currentUser;
+      if (!u) throw new Error('ログインしていません');
+      try {
+        await deleteUser(u);
+      } catch (e) {
+        if ((e as { code?: string }).code === 'auth/requires-recent-login') {
+          throw new Error('本人確認の期限が切れました。いったんログアウトしてログインし直してから、もう一度削除してください');
+        }
+        throw new Error(authMessage(e));
+      }
     },
     backend(uid) {
       return new CloudBackend(db, uid);

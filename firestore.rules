@@ -1,15 +1,79 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 管理者（このユーザー UID のアカウント）だけは全員のデータを読み書きできる。
-    // 変える時は src/adminConfig.ts の ADMIN_UID も同じ値にする。
+    // 管理者（このユーザー UID のアカウント）は、全員のデータを「見る」「削除する」ことだけできる（書き換えはできない）。
+    // 変える時は src/adminConfig.ts の ADMIN_UID も同じ値にする（npm test で一致を確かめている）。
     function isAdmin() {
       return request.auth != null && request.auth.uid == '9mGW2pMBTccC8DwuXp5GFnEi51u1';
     }
 
-    // 自分のデータ（users/自分のID 以下）だけ読み書きできる
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
+
+    // 書き込みで変わる項目。更新の時は変わった項目だけを見る（前の版のアプリが書いた項目が残っていても困らないように）
+    function changedKeys() {
+      return resource == null
+        ? request.resource.data.keys()
+        : request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function stringOrNull(v, max) {
+      return v == null || (v is string && v.size() <= max);
+    }
+
+    function mapUpTo(v, max) {
+      return v == null || (v is map && v.size() <= max);
+    }
+
+    // 一覧用のプロフィール（users/{uid}）
+    function validProfile(userId) {
+      let d = request.resource.data;
+      return changedKeys().hasOnly(['uid', 'email', 'name', 'provider', 'createdAt', 'lastSeen', 'version'])
+        && d.get('uid', userId) == userId
+        && stringOrNull(d.get('email', null), 320)
+        && stringOrNull(d.get('name', null), 200)
+        && stringOrNull(d.get('provider', null), 20)
+        && stringOrNull(d.get('createdAt', null), 100)
+        && stringOrNull(d.get('version', null), 20)
+        && (d.get('lastSeen', 0) is int || d.get('lastSeen', 0) is float);
+    }
+
+    // 設定（カテゴリ・予定名・目標・テンプレート・ToDo）
+    function validMeta() {
+      let d = request.resource.data;
+      return changedKeys().hasOnly(['categories', 'items', 'goals', 'templates', 'todos'])
+        && mapUpTo(d.get('categories', null), 500)
+        && mapUpTo(d.get('items', null), 20000)
+        && mapUpTo(d.get('goals', null), 500)
+        && mapUpTo(d.get('templates', null), 7)
+        && mapUpTo(d.get('todos', null), 20000);
+    }
+
+    // 1 日分（予定と日記）。文書の名前は日付（YYYY-MM-DD）で、中の date と同じ
+    function validDay(date) {
+      let d = request.resource.data;
+      return date.matches('^(19|20|21)[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && changedKeys().hasOnly(['date', 'entries', 'diary'])
+        && d.date == date
+        && mapUpTo(d.get('entries', null), 3000)
+        && stringOrNull(d.get('diary', null), 100000);
+    }
+
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && validProfile(userId);
+
+      match /meta/{docId} {
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && docId == 'main' && validMeta();
+      }
+
+      match /days/{date} {
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && validDay(date);
+      }
+    }
+    // ここに書いていない場所は、だれも読み書きできない
   }
 }

@@ -178,7 +178,7 @@ export function AdminView({ state, onOpenUser }: { state: AppState; onOpenUser: 
       {state.viewingAs && (
         <div className="card viewing-card">
           <div>
-            いま <b>{label(state.viewingAs)}</b> のデータを表示しています。予定・合計・推移などのタブで見たり編集したりできます。
+            いま <b>{label(state.viewingAs)}</b> のデータを表示しています。予定・合計・推移などのタブで見られます（編集はできません）。
           </div>
           <button className="btn btn-primary btn-sm" onClick={() => viewAs(null)}>
             自分のデータに戻る
@@ -263,7 +263,7 @@ export function AdminView({ state, onOpenUser }: { state: AppState; onOpenUser: 
                     onOpenUser();
                   }}
                 >
-                  <Icon name="clock" size={16} /> データを見る・編集
+                  <Icon name="clock" size={16} /> データを見る
                 </button>
                 <button className="btn btn-plain btn-sm" disabled={busy === p.uid} onClick={() => exportOne(p)}>
                   <Icon name="arrowDown" size={16} /> 書き出す
