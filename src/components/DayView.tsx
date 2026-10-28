@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dayEntries, splitRange } from '../lib/logic.ts';
 import { deleteEntry, overlapsFor, track, writeEntries } from '../lib/store.ts';
-import { DAY_MIN, WEEKDAYS, fmtClock, fmtDur, fmtShort, nowMinutes, todayKey, weekday } from '../lib/time.ts';
+import { addDays, DAY_MIN, WEEKDAYS, fmtClock, fmtDur, fmtShort, nowMinutes, todayKey, weekday } from '../lib/time.ts';
 import type { DayDoc, Entry, Layer, Meta } from '../lib/types.ts';
 import { Clock, inkOn } from './Clock.tsx';
 import { WeekStrip } from './DateNav.tsx';
@@ -27,6 +27,7 @@ export function DayView({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [tool, setTool] = useState<'template' | 'copy' | null>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const day = days[date];
   useEffect(() => setSelected(null), [date]);
   const plan = useMemo(() => dayEntries(day, 'plan'), [day]);
@@ -111,7 +112,23 @@ export function DayView({
         </div>
       </div>
 
-      <div className="clock-wrap">
+      <div
+        className="clock-wrap"
+        onPointerDown={(e) => {
+          swipe.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const s = swipe.current;
+          swipe.current = null;
+          if (!s) return;
+          const dx = e.clientX - s.x;
+          const dy = e.clientY - s.y;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) setDate(addDays(date, dx < 0 ? 1 : -1));
+        }}
+        onPointerCancel={() => {
+          swipe.current = null;
+        }}
+      >
         <Clock
           plan={plan}
           actual={actual}

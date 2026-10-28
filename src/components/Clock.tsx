@@ -137,13 +137,19 @@ export function Clock(props: ClockProps) {
     const target = e.target as Element;
     const handle = target.closest('[data-handle]');
     const sel = [...plan, ...actual].find((x) => x.id === selectedId);
+    const { r, m } = point(e);
+    // 円の外側は日付を切り替えるスワイプ用に、外の要素へそのまま渡す
+    if (!(handle && sel) && r > R_LABEL + 6) {
+      setDrag(null);
+      return;
+    }
+    e.stopPropagation();
     svgRef.current!.setPointerCapture(e.pointerId);
     if (handle && sel) {
       const which = handle.getAttribute('data-handle') as 'start' | 'end';
       setDrag({ kind: 'resize', entry: sel, which, value: which === 'start' ? sel.start : sel.end });
       return;
     }
-    const { r, m } = point(e);
     const layer = layerAt(r);
     if (!layer) {
       setDrag(null);
