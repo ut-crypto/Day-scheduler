@@ -124,6 +124,27 @@ function Account({ state }: { state: AppState }) {
     }
   };
 
+  // 新規登録：メールアドレスをもう一度入れてもらって打ち間違いを防ぐ
+  // （パスワードを忘れた時の再設定メールは、ここで登録したアドレスにしか届かないため）
+  const register = async () => {
+    const addr = email.trim();
+    if (!addr || !password) {
+      setMsg({ text: 'メールアドレスとパスワードを入力してください', error: true });
+      return;
+    }
+    const confirm = await askText('確認のため、もう一度メールアドレスを入力してください', '');
+    if (confirm === null) return;
+    if (confirm.trim() !== addr) {
+      await choose(
+        'メールアドレスが一致しませんでした',
+        'パスワードを忘れた時の再設定メールは、ここで登録したアドレスに届きます。ふだん見るアドレスを、間違いなく入力してください。',
+        [{ label: 'OK', value: true }],
+      );
+      return;
+    }
+    await run(() => auth.email(addr, password, true));
+  };
+
   const removeAccount = async () => {
     const ok = await confirmBox(
       'アカウントを削除しますか？',
@@ -192,18 +213,22 @@ function Account({ state }: { state: AppState }) {
         <button className="btn btn-primary" disabled={busy} onClick={() => run(() => auth.email(email.trim(), password, false))}>
           ログイン
         </button>
-        <button className="btn btn-plain" disabled={busy} onClick={() => run(() => auth.email(email.trim(), password, true))}>
+        <button className="btn btn-plain" disabled={busy} onClick={register}>
           新規登録
         </button>
       </div>
       <button
         className="link-btn"
         disabled={busy}
-        onClick={() => run(() => auth.reset(email.trim()), 'パスワード再設定のメールを送りました')}
+        onClick={() => run(() => auth.reset(email.trim()), '入力したメールアドレスに、パスワード再設定のメールを送りました（届かない時は迷惑メールもご確認ください）')}
       >
-        パスワードを忘れた
+        パスワードを忘れた（再設定メールを送る）
       </button>
       {msg && <p className={msg.error ? 'error-text' : 'muted'}>{msg.text}</p>}
+      <p className="muted small">
+        パスワードを忘れても、上の「パスワードを忘れた」から登録したメールアドレスに再設定メールを送れます。
+        覚えるパスワードがいらない「Googleでログイン」もおすすめです。
+      </p>
       <p className="muted small">
         iPhoneのホーム画面から開いたアプリでGoogleログインがうまくいかない時は、メールアドレスでログインしてください（同じメールアドレスならPCとも同期されます）。
       </p>

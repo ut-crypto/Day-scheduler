@@ -29,6 +29,9 @@ test('ログイン前のデータをアカウントに移せる', async () => {
   await A.locator('.sheet input[type=email]').fill(EMAIL);
   await A.locator('.sheet input[type=password]').fill(PASSWORD);
   await A.locator('.sheet .btn-row button', { hasText: '新規登録' }).click();
+  await A.waitForSelector('.dialog-title:has-text("もう一度メールアドレス")');
+  await A.locator('.dialog input').fill(EMAIL);
+  await A.locator('.dialog button', { hasText: 'OK' }).click();
   await A.waitForSelector('.dialog-title:has-text("アカウントに移しますか")', { timeout: 20000 });
   await A.locator('.dialog button', { hasText: '移す' }).click();
   await closeSheet(A);

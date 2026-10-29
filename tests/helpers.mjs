@@ -125,6 +125,12 @@ export async function login(page, email, password, create = false) {
   await page.locator('.sheet input[type=email]').fill(email);
   await page.locator('.sheet input[type=password]').fill(password);
   await page.locator('.sheet .btn-row button', { hasText: create ? '新規登録' : 'ログイン' }).click();
+  if (create) {
+    // 新規登録はメールアドレスの確認（もう一度入力）が出る
+    await page.waitForSelector('.dialog-title:has-text("もう一度メールアドレス")');
+    await page.locator('.dialog input').fill(email);
+    await page.locator('.dialog button', { hasText: 'OK' }).click();
+  }
   await page.waitForSelector('text=ログイン中', { timeout: 20000 });
 }
 
